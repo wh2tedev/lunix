@@ -10,10 +10,13 @@ android {
         applicationId = "org.lunix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
         ndk { abiFilters += "arm64-v8a" }
     }
+    // A fixed debug key lets new CI builds update the app without erasing Ubuntu.
+    val debugKey = file("debug.keystore")
+    if (debugKey.exists()) signingConfigs.getByName("debug").storeFile = debugKey
     buildFeatures { compose = true }
     // PRoot must be extracted to nativeLibraryDir to be executable.
     packaging { jniLibs { useLegacyPackaging = true } }

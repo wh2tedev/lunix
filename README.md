@@ -1,7 +1,8 @@
 # Lunix
 Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtual machine: it shares the Android kernel. License: GPL-3.0.
 
-## Status: 0.1.0, not yet compiled or tested on a device
+## Status: 0.2.0
+0.1.0 built and launched on a device; extraction failed. 0.2.0 is untested.
 
 ## Build
 Push to GitHub and download the `lunix-debug` artifact from Actions, or run
@@ -12,14 +13,19 @@ Push to GitHub and download the `lunix-debug` artifact from Actions, or run
 - Termux terminal-emulator and terminal-view 0.118.0 provide the PTY and rendering.
 - The rootfs is checked against SHA256SUMS over HTTPS (GPG signature is not verified).
 
+## Touch cursor
+Drag to move, tap to click, tap twice to double-click, two-finger tap to right-click,
+two-finger swipe to scroll, hold then move to drag. Clicks reach only programs that enable
+terminal mouse tracking (htop, mc, vim with `:set mouse=a`). Back returns to the home screen.
+
 ## Not implemented yet
-Touch cursor and gestures, foreground service, stop/restart/reinstall controls, storage settings,
-extra keys, download resume.
+Storage settings and removal, download resume, text selection by touch, extra keys,
+performance and battery measurements.
 
 ## Known risks
-- The 0.118.0 native library may not load on devices with 16 KB memory pages.
-- Closing the activity ends the session.
-- PRoot binaries come from a rolling repository, so builds are not reproducible.
+- The terminal native library may not load on devices with 16 KB memory pages.
+- Android may still kill background sessions.
+- The committed debug key is public; never use it for releases.
 
 ## Device test checklist
 Install; interrupt an install and retry; `cat /etc/os-release`; `apt update && apt install -y nano`;
