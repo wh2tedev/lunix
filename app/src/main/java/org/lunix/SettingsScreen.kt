@@ -52,6 +52,12 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             Section("Terminal")
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
+            Switcher(prefs, VolumeKeys)
+            Text("Volume down: Ctrl. Volume up + E: Esc, T: Tab, W A S D: arrows.")
+            Switcher(prefs, Welcome)
+            var greeting by remember { mutableStateOf(prefs.greeting) }
+            OutlinedTextField(greeting, onValueChange = { greeting = it.take(120); prefs.greeting = greeting },
+                label = { Text("Welcome message") }, modifier = Modifier.fillMaxWidth())
 
             Section("Display")
             Switcher(prefs, Fullscreen, onDisplayChange)

@@ -14,6 +14,18 @@ import com.termux.view.TerminalViewClient
 class TerminalClient(private val context: Context, private val onExit: () -> Unit) :
     TerminalViewClient, TerminalSessionClient {
     var view: TerminalView? = null
+    private var control = false
+    private var function = false
+
+    private fun volume(keyCode: Int, down: Boolean): Boolean {
+        if (!Prefs(context).get(VolumeKeys)) return false
+        when (keyCode) {
+            KeyEvent.KEYCODE_VOLUME_DOWN -> control = down
+            KeyEvent.KEYCODE_VOLUME_UP -> function = down
+            else -> return false
+        }
+        return true
+    }
     private val clipboard get() = context.getSystemService(ClipboardManager::class.java)
 
     override fun onTextChanged(s: TerminalSession) { view?.onScreenUpdated() }
@@ -39,14 +51,27 @@ class TerminalClient(private val context: Context, private val onExit: () -> Uni
     override fun shouldUseCtrlSpaceWorkaround() = false
     override fun isTerminalViewSelected() = true
     override fun copyModeChanged(copyMode: Boolean) {}
-    override fun onKeyDown(keyCode: Int, e: KeyEvent, session: TerminalSession) = false
-    override fun onKeyUp(keyCode: Int, e: KeyEvent) = false
+    override fun onKeyDown(keyCode: Int, e: KeyEvent, session: TerminalSession) = volume(keyCode, true)
+    override fun onKeyUp(keyCode: Int, e: KeyEvent) = volume(keyCode, false)
     override fun onLongPress(event: MotionEvent) = false
-    override fun readControlKey() = false
+    override fun readControlKey() = control
     override fun readAltKey() = false
     override fun readShiftKey() = false
     override fun readFnKey() = false
-    override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession) = false
+    override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession): Boolean {
+        if (!function) return false
+        val sequence = when (Character.toLowerCase(codePoint)) {
+            'e'.code -> "\u001b"
+            't'.code -> "\t"
+            'w'.code -> "\u001b[A"
+            's'.code -> "\u001b[B"
+            'd'.code -> "\u001b[C"
+            'a'.code -> "\u001b[D"
+            else -> return false
+        }
+        session.write(sequence)
+        return true
+    }
     override fun onEmulatorSet() {}
 
     override fun logError(tag: String?, message: String?) {}

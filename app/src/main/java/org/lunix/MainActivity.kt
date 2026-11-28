@@ -133,6 +133,8 @@ class MainActivity : ComponentActivity() {
     private fun launchShell() {
         runCatching {
             installer.configureNetwork()
+            installer.registerGroups()
+            installer.writeWelcome(prefs.get(Welcome), prefs.greeting)
             val env = (runtime.hostEnv + ("TERM" to "xterm-256color")).map { "${it.key}=${it.value}" }
             TerminalSession(
                 runtime.proot, filesDir.path,

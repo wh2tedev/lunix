@@ -1,8 +1,8 @@
 # Lunix
 Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtual machine: it shares the Android kernel. License: GPL-3.0.
 
-## Status: 0.3.0
-0.2.0 installed Ubuntu and ran apt on a device. 0.3.0 is untested.
+## Status: 0.4.0
+0.2.0 installed Ubuntu and ran apt on a device. 0.4.0 is untested.
 
 Android denies access to /proc/stat. Lunix binds a placeholder so tools such as htop can
 start: CPU usage shown by them is NOT real (always zero).
@@ -22,7 +22,7 @@ two-finger swipe to scroll, hold then move to drag. Clicks reach only programs t
 terminal mouse tracking (htop, mc, vim with `:set mouse=a`). Back returns to the home screen.
 
 ## Not implemented yet
-Configurable storage location, download resume, text selection by touch, extra keys,
+Configurable storage location, text selection by touch, 
 performance and battery measurements.
 
 ## Known risks

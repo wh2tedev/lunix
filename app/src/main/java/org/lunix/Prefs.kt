@@ -14,6 +14,9 @@ class Prefs(private val context: Context) {
     fun set(setting: Range, value: Float) = store.edit().putFloat(setting.key, value).apply()
     fun get(setting: Toggle) = store.getBoolean(setting.key, setting.default)
     fun set(setting: Toggle, value: Boolean) = store.edit().putBoolean(setting.key, value).apply()
+    var greeting: String
+        get() = store.getString("greeting", "Your pocket Linux is ready.")!!
+        set(value) = store.edit().putString("greeting", value).apply()
     var orientation: Int
         get() = store.getInt("orientation", -1)
         set(value) = store.edit().putInt("orientation", value).apply()
@@ -54,4 +57,6 @@ val Scrollback = Range("scrollback", "Scrollback lines (new sessions)", 5000f, 1
 val InvertScroll = Toggle("invertScroll", "Invert scroll direction", false)
 val Haptics = Toggle("haptics", "Vibrate when a drag starts", true)
 val KeepScreenOn = Toggle("keepScreenOn", "Keep screen on in terminal", false)
+val Welcome = Toggle("welcome", "Show welcome banner", true)
+val VolumeKeys = Toggle("volumeKeys", "Volume keys as shortcuts", true)
 val Fullscreen = Toggle("fullscreen", "Fullscreen", true)
