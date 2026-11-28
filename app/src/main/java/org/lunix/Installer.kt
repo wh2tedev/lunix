@@ -84,6 +84,17 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         done.createNewFile()
     }
 
+    /** Blocking. */
+    fun uninstall() = remove(base)
+
+    /** Blocking. Disk usage of the distribution. */
+    fun usage(): String {
+        if (!base.exists()) return "no space"
+        val du = ProcessBuilder("/system/bin/du", "-sk", base.path).start()
+        val kb = du.inputStream.bufferedReader().readText().substringBefore('\t').trim().toLongOrNull()
+        return kb?.let { "${it / 1024} MB" } ?: "an unknown amount"
+    }
+
     fun configureNetwork(root: File = rootfs) {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         val servers = manager.getLinkProperties(manager.activeNetwork)?.dnsServers

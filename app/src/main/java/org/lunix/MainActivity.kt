@@ -28,12 +28,17 @@ class MainActivity : ComponentActivity() {
     private var status by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var installed by mutableStateOf(false)
+    private var showSettings by mutableStateOf(false)
+    private var storage by mutableStateOf("…")
+    private lateinit var prefs: Prefs
     private lateinit var runtime: Runtime
     private lateinit var installer: Installer
     private lateinit var client: TerminalClient
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        prefs = Prefs(applicationContext)
+        applyDisplay()
         runtime = Runtime(this)
         installer = Installer(applicationContext, runtime, Ubuntu)
         client = TerminalClient(applicationContext) {
@@ -52,6 +57,9 @@ class MainActivity : ComponentActivity() {
                         if (current != null && showTerminal) {
                             BackHandler { showTerminal = false }
                             key(current) { Console(current) }
+                        } else if (showSettings) {
+                            BackHandler { showSettings = false }
+                            SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu)
                         } else Home()
                     }
                 }
@@ -70,6 +78,7 @@ class MainActivity : ComponentActivity() {
             OutlinedButton(enabled = !busy, onClick = { stop(); start() }) { Text("Restart session") }
             OutlinedButton(onClick = { stop(); status = "Session stopped" }) { Text("Stop session") }
         }
+        OutlinedButton(enabled = !busy, onClick = ::openSettings) { Text("Settings") }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
         Text(status)
     }
@@ -80,7 +89,8 @@ class MainActivity : ComponentActivity() {
         factory = { context ->
             val terminal = TerminalView(context, null).apply {
                 setTerminalViewClient(client)
-                setTextSize((14 * resources.displayMetrics.scaledDensity).toInt())
+                setTextSize((prefs.get(FontSize) * resources.displayMetrics.scaledDensity).toInt())
+                keepScreenOn = prefs.get(KeepScreenOn)
                 isFocusable = true
                 isFocusableInTouchMode = true
                 client.view = this
@@ -127,7 +137,7 @@ class MainActivity : ComponentActivity() {
             TerminalSession(
                 runtime.proot, filesDir.path,
                 runtime.shellArgs(installer.rootfs, Ubuntu).toTypedArray(),
-                env.toTypedArray(), 5000, client,
+                env.toTypedArray(), prefs.get(Scrollback).toInt(), client,
             )
         }.onSuccess {
             SessionService.session = it
@@ -146,12 +156,42 @@ class MainActivity : ComponentActivity() {
         stopService(Intent(this, SessionService::class.java))
     }
 
-    override fun onWindowFocusChanged(hasFocus: Boolean) {
-        super.onWindowFocusChanged(hasFocus)
-        if (!hasFocus) return
+    private fun applyDisplay() {
+        requestedOrientation = prefs.orientation
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            hide(WindowInsetsCompat.Type.systemBars())
+            if (prefs.get(Fullscreen)) hide(WindowInsetsCompat.Type.systemBars())
+            else show(WindowInsetsCompat.Type.systemBars())
         }
+    }
+
+    private fun openSettings() {
+        showSettings = true
+        storage = "…"
+        thread {
+            val result = runCatching { installer.usage() }.getOrDefault("an unknown amount")
+            runOnUiThread { storage = result }
+        }
+    }
+
+    private fun deleteUbuntu() {
+        if (busy) return
+        stop()
+        busy = true
+        showSettings = false
+        status = "Deleting Ubuntu"
+        thread {
+            val result = runCatching { installer.uninstall() }
+            runOnUiThread {
+                busy = false
+                installed = installer.installed
+                status = result.exceptionOrNull()?.message ?: "Ubuntu deleted"
+            }
+        }
+    }
+
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus) applyDisplay()
     }
 }

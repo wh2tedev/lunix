@@ -15,6 +15,14 @@ import kotlin.math.hypot
 class CursorLayer(context: Context, private val terminal: TerminalView) : View(context) {
     private val density = resources.displayMetrics.density
     private val slop = ViewConfiguration.get(context).scaledTouchSlop
+    private val prefs = Prefs(context)
+    private val image = prefs.cursorBitmap()
+    private val size = prefs.get(CursorSize)
+    private val speed = prefs.get(CursorSpeed)
+    private val holdDelay = prefs.get(HoldDelay).toLong()
+    private val scrollStep = prefs.get(ScrollStep) * density
+    private val inverted = prefs.get(InvertScroll)
+    private val haptics = prefs.get(Haptics)
     private var cx = 40 * density
     private var cy = 40 * density
     private var downX = 0f
@@ -28,18 +36,28 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
     private val arrow = Path().apply {
         moveTo(0f, 0f); lineTo(0f, 18f); lineTo(4.5f, 14f); lineTo(8f, 21f)
         lineTo(11f, 19.5f); lineTo(7.5f, 13f); lineTo(13f, 13f); close()
-        transform(Matrix().apply { setScale(density, density) })
+        transform(Matrix().apply { setScale(density * size, density * size) })
     }
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
 
     private val hold = Runnable {
         dragging = true
-        performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        if (haptics) performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
         send(TerminalEmulator.MOUSE_LEFT_BUTTON, true)
     }
 
     override fun onDraw(canvas: Canvas) {
         canvas.translate(cx, cy)
+        image?.let {
+            val scale = 28 * density * size / maxOf(it.width, it.height)
+            val w = it.width * scale
+            val h = it.height * scale
+            val left = -w * prefs.get(HotspotX)
+            val top = -h * prefs.get(HotspotY)
+            paint.style = Paint.Style.FILL; paint.color = Color.WHITE
+            canvas.drawBitmap(it, null, RectF(left, top, left + w, top + h), paint)
+            return
+        }
         paint.style = Paint.Style.FILL; paint.color = Color.WHITE
         canvas.drawPath(arrow, paint)
         paint.style = Paint.Style.STROKE; paint.color = Color.BLACK; paint.strokeWidth = density
@@ -92,7 +110,7 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x; downY = e.y; lastX = e.x; lastY = e.y
                 moved = false; twoFingers = false; dragging = false; scrollRest = 0f
-                postDelayed(hold, ViewConfiguration.getLongPressTimeout().toLong())
+                postDelayed(hold, holdDelay)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(hold)
@@ -106,10 +124,10 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
                 if (abs(y - downY) > slop) moved = true
                 if (moved) scrollRest += y - lastY
                 lastY = y
-                val step = 36 * density
+                val step = scrollStep
                 while (abs(scrollRest) >= step) {
                     // Content follows the fingers.
-                    scroll(scrollRest > 0)
+                    scroll((scrollRest > 0) != inverted)
                     scrollRest -= if (scrollRest > 0) step else -step
                 }
             } else {
@@ -117,12 +135,12 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
                     moved = true
                     removeCallbacks(hold)
                 }
-                if (moved) moveCursor(cx + (e.x - lastX) * 1.3f, cy + (e.y - lastY) * 1.3f)
+                if (moved) moveCursor(cx + (e.x - lastX) * speed, cy + (e.y - lastY) * speed)
                 lastX = e.x; lastY = e.y
             }
             MotionEvent.ACTION_UP -> {
                 removeCallbacks(hold)
-                val quick = e.eventTime - e.downTime < ViewConfiguration.getLongPressTimeout()
+                val quick = e.eventTime - e.downTime < holdDelay
                 if (dragging) release()
                 else if (!moved && quick) {
                     if (twoFingers) click(2) else { click(TerminalEmulator.MOUSE_LEFT_BUTTON); showKeyboard() }
