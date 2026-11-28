@@ -50,7 +50,7 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         installed = installer.installed
         setContent {
-            MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFB9C4FF), background = Color(0xFF10132A))) {
+            MaterialTheme(colorScheme = LunixColors) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Box(Modifier.background(if (session != null && showTerminal) Color.Black else Color.Transparent).safeDrawingPadding().imePadding()) {
                         val current = session
@@ -60,27 +60,21 @@ class MainActivity : ComponentActivity() {
                         } else if (showSettings) {
                             BackHandler { showSettings = false }
                             SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu)
-                        } else Home()
+                        } else HomeScreen(
+                            distro = Ubuntu.name,
+                            installed = installed,
+                            running = session != null,
+                            busy = busy,
+                            status = status,
+                            onPrimary = { if (!installed) install() else if (session != null) showTerminal = true else start() },
+                            onRestart = { stop(); start() },
+                            onStop = { stop(); status = "Session stopped" },
+                            onSettings = ::openSettings,
+                        )
                     }
                 }
             }
         }
-    }
-
-    @Composable
-    private fun Home() = Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("Lunix", fontSize = 40.sp)
-        Text("${Ubuntu.name}, ARM64. " + if (installed) "Installed" else "Not installed")
-        Button(enabled = !busy, onClick = { if (!installed) install() else if (session != null) showTerminal = true else start() }) {
-            Text(if (!installed) "Install" else if (session != null) "Open terminal" else "Start session")
-        }
-        if (session != null) {
-            OutlinedButton(enabled = !busy, onClick = { stop(); start() }) { Text("Restart session") }
-            OutlinedButton(onClick = { stop(); status = "Session stopped" }) { Text("Stop session") }
-        }
-        OutlinedButton(enabled = !busy, onClick = ::openSettings) { Text("Settings") }
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Text(status)
     }
 
     @Composable
@@ -134,6 +128,7 @@ class MainActivity : ComponentActivity() {
         runCatching {
             installer.configureNetwork()
             installer.registerGroups()
+            installer.syncTimeZone()
             installer.writeWelcome(prefs.get(Welcome), prefs.greeting)
             val env = (runtime.hostEnv + ("TERM" to "xterm-256color")).map { "${it.key}=${it.value}" }
             TerminalSession(

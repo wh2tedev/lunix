@@ -20,7 +20,7 @@ class SessionService : Service() {
             PendingIntent.FLAG_IMMUTABLE,
         )
         startForeground(1, Notification.Builder(this, "session")
-            .setSmallIcon(android.R.drawable.stat_sys_download_done)
+            .setSmallIcon(R.drawable.ic_notification)
             .setContentTitle("Ubuntu session running")
             .setContentIntent(open)
             .build())

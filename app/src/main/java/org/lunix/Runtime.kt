@@ -49,5 +49,10 @@ class Runtime(private val context: Context) {
     ) + procStatBind() + storageBind() + listOf(
         "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-    ) + distro.shell
+    ) + debconf(rootfs) + distro.shell
+
+    // Without dialog or whiptail, go straight to plain text instead of warning on each fallback.
+    private fun debconf(rootfs: File): List<String> =
+        if (listOf("dialog", "whiptail").any { File(rootfs, "usr/bin/$it").exists() }) emptyList()
+        else listOf("DEBIAN_FRONTEND=teletype")
 }

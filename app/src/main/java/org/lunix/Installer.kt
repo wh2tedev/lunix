@@ -8,6 +8,7 @@ import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 import java.security.MessageDigest
+import java.util.TimeZone
 
 class Installer(private val context: Context, private val runtime: Runtime, private val distro: Distro) {
     private val base = File(context.filesDir, "distros/${distro.id}")
@@ -121,6 +122,21 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         if (missing.isEmpty()) return
         val separator = if (file.readText().endsWith("\n")) "" else "\n"
         file.appendText(separator + missing.joinToString("") { "android_$it:x:$it:\n" })
+    }
+
+    /** Follows the phone's time zone unless one was chosen inside Ubuntu. */
+    fun syncTimeZone() {
+        val zone = TimeZone.getDefault().id
+        val link = File(rootfs, "etc/localtime")
+        val record = File(rootfs, "etc/lunix-timezone")
+        val current = runCatching { Os.readlink(link.path) }.getOrNull()
+        if (current == null && link.exists()) return
+        val ours = record.exists() && current?.endsWith("/" + record.readText()) == true
+        if (current != null && !ours && !current.endsWith("UTC")) return
+        if (current != null) Os.remove(link.path)
+        Os.symlink("/usr/share/zoneinfo/$zone", link.path)
+        File(rootfs, "etc/timezone").writeText("$zone\n")
+        record.writeText(zone)
     }
 
     fun writeWelcome(enabled: Boolean, greeting: String) {
