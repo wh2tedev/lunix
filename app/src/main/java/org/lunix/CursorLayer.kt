@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.*
 import android.view.*
 import android.view.inputmethod.InputMethodManager
+import android.widget.Toast
 import com.termux.terminal.TerminalEmulator
 import com.termux.view.TerminalView
 import kotlin.math.abs
@@ -33,6 +34,7 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
     private var moved = false
     private var twoFingers = false
     private var dragging = false
+    private var threeFingers = false
     private val arrow = Path().apply {
         moveTo(0f, 0f); lineTo(0f, 18f); lineTo(4.5f, 14f); lineTo(8f, 21f)
         lineTo(11f, 19.5f); lineTo(7.5f, 13f); lineTo(13f, 13f); close()
@@ -109,13 +111,14 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
         when (e.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = e.x; downY = e.y; lastX = e.x; lastY = e.y
-                moved = false; twoFingers = false; dragging = false; scrollRest = 0f
+                moved = false; twoFingers = false; threeFingers = false; dragging = false; scrollRest = 0f
                 postDelayed(hold, holdDelay)
             }
             MotionEvent.ACTION_POINTER_DOWN -> {
                 removeCallbacks(hold)
                 release()
                 twoFingers = true
+                if (e.pointerCount == 3) threeFingers = true
                 lastY = centroidY(e); downY = lastY
             }
             MotionEvent.ACTION_MOVE -> if (twoFingers) {
@@ -143,12 +146,19 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
                 val quick = e.eventTime - e.downTime < holdDelay
                 if (dragging) release()
                 else if (!moved && quick) {
-                    if (twoFingers) click(2) else { click(TerminalEmulator.MOUSE_LEFT_BUTTON); showKeyboard() }
+                    if (threeFingers) selectText()
+                    else if (twoFingers) click(2) else { click(TerminalEmulator.MOUSE_LEFT_BUTTON); showKeyboard() }
                 }
             }
             MotionEvent.ACTION_CANCEL -> { removeCallbacks(hold); release() }
         }
         return true
+    }
+
+    /** Steps aside so TerminalView's own selection handles and Copy/Paste menu can be used. */
+    private fun selectText() {
+        visibility = GONE
+        Toast.makeText(context, "Long-press to select text. Tap to return to the cursor.", Toast.LENGTH_LONG).show()
     }
 
     private fun release() {

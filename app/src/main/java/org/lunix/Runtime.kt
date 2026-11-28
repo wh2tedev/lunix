@@ -1,6 +1,8 @@
 package org.lunix
 
 import android.content.Context
+import android.os.Build
+import android.os.Environment
 import android.os.SystemClock
 import android.system.Os
 import android.system.OsConstants
@@ -36,10 +38,15 @@ class Runtime(private val context: Context) {
         return listOf("-b", "${file.path}:/proc/stat")
     }
 
+    private fun storageBind(): List<String> =
+        if (Prefs(context).get(ShareStorage) && Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager())
+            listOf("-b", "${Environment.getExternalStorageDirectory().path}:/sdcard")
+        else emptyList()
+
     fun shellArgs(rootfs: File, distro: Distro): List<String> = listOf(
         proot, "--kill-on-exit", "--link2symlink", "-0", "-r", rootfs.path,
         "-b", "/dev", "-b", "/proc", "-b", "/sys", "-w", "/root",
-    ) + procStatBind() + listOf(
+    ) + procStatBind() + storageBind() + listOf(
         "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     ) + distro.shell

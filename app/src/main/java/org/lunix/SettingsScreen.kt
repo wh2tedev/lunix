@@ -1,5 +1,11 @@
 package org.lunix
 
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.Environment
+import android.provider.Settings
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -53,6 +59,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
             Switcher(prefs, VolumeKeys)
+            Text("Three-finger tap: select and copy text.")
             Text("Volume down: Ctrl. Volume up + E: Esc, T: Tab, W A S D: arrows.")
             Switcher(prefs, Welcome)
             var greeting by remember { mutableStateOf(prefs.greeting) }
@@ -75,6 +82,20 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             Section("Storage")
             Text("Ubuntu uses $storage")
             OutlinedButton(enabled = installed, onClick = { confirmDelete = true }) { Text("Delete Ubuntu") }
+
+            if (Build.VERSION.SDK_INT >= 30) {
+                val context = LocalContext.current
+                Switcher(prefs, ShareStorage) {
+                    if (prefs.get(ShareStorage) && !Environment.isExternalStorageManager()) context.startActivity(
+                        Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
+                            Uri.parse("package:${context.packageName}")),
+                    )
+                }
+                Text("Needs all files access. Commands in Ubuntu can then change or delete your phone's files.")
+            }
+
+            Section("Diagnostics")
+            Diagnostics()
 
             Section("Reset")
             OutlinedButton(onClick = { prefs.reset(); onDisplayChange(); revision++ }) { Text("Restore default settings") }

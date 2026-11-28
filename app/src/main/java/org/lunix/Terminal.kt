@@ -5,6 +5,8 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.View
+import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
 import com.termux.terminal.TerminalSession
 import com.termux.terminal.TerminalSessionClient
@@ -44,13 +46,19 @@ class TerminalClient(private val context: Context, private val onExit: () -> Uni
 
     override fun onScale(scale: Float) = 1f
     override fun onSingleTapUp(e: MotionEvent) {
+        restoreCursor()
         view?.let { it.requestFocus(); context.getSystemService(InputMethodManager::class.java).showSoftInput(it, 0) }
     }
     override fun shouldBackButtonBeMappedToEscape() = false
     override fun shouldEnforceCharBasedInput() = true
     override fun shouldUseCtrlSpaceWorkaround() = false
     override fun isTerminalViewSelected() = true
-    override fun copyModeChanged(copyMode: Boolean) {}
+    override fun copyModeChanged(copyMode: Boolean) { if (!copyMode) restoreCursor() }
+
+    private fun restoreCursor() {
+        val parent = view?.parent as? ViewGroup ?: return
+        for (i in 0 until parent.childCount) parent.getChildAt(i).visibility = View.VISIBLE
+    }
     override fun onKeyDown(keyCode: Int, e: KeyEvent, session: TerminalSession) = volume(keyCode, true)
     override fun onKeyUp(keyCode: Int, e: KeyEvent) = volume(keyCode, false)
     override fun onLongPress(event: MotionEvent) = false
