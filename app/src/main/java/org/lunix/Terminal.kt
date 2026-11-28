@@ -1,0 +1,59 @@
+package org.lunix
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.inputmethod.InputMethodManager
+import com.termux.terminal.TerminalSession
+import com.termux.terminal.TerminalSessionClient
+import com.termux.view.TerminalView
+import com.termux.view.TerminalViewClient
+
+class TerminalClient(private val context: Context, private val onExit: () -> Unit) :
+    TerminalViewClient, TerminalSessionClient {
+    var view: TerminalView? = null
+    private val clipboard get() = context.getSystemService(ClipboardManager::class.java)
+
+    override fun onTextChanged(s: TerminalSession) { view?.onScreenUpdated() }
+    override fun onTitleChanged(s: TerminalSession) {}
+    override fun onSessionFinished(s: TerminalSession) = onExit()
+    override fun onCopyTextToClipboard(s: TerminalSession, text: String) {
+        clipboard.setPrimaryClip(ClipData.newPlainText("Lunix", text))
+    }
+    override fun onPasteTextFromClipboard(s: TerminalSession) {
+        clipboard.primaryClip?.getItemAt(0)?.coerceToText(context)?.let { s.emulator?.paste(it.toString()) }
+    }
+    override fun onBell(s: TerminalSession) {}
+    override fun onColorsChanged(s: TerminalSession) {}
+    override fun onTerminalCursorStateChange(state: Boolean) {}
+    override fun getTerminalCursorStyle(): Int? = null
+
+    override fun onScale(scale: Float) = 1f
+    override fun onSingleTapUp(e: MotionEvent) {
+        view?.let { it.requestFocus(); context.getSystemService(InputMethodManager::class.java).showSoftInput(it, 0) }
+    }
+    override fun shouldBackButtonBeMappedToEscape() = false
+    override fun shouldEnforceCharBasedInput() = true
+    override fun shouldUseCtrlSpaceWorkaround() = false
+    override fun isTerminalViewSelected() = true
+    override fun copyModeChanged(copyMode: Boolean) {}
+    override fun onKeyDown(keyCode: Int, e: KeyEvent, session: TerminalSession) = false
+    override fun onKeyUp(keyCode: Int, e: KeyEvent) = false
+    override fun onLongPress(event: MotionEvent) = false
+    override fun readControlKey() = false
+    override fun readAltKey() = false
+    override fun readShiftKey() = false
+    override fun readFnKey() = false
+    override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession) = false
+    override fun onEmulatorSet() {}
+
+    override fun logError(tag: String?, message: String?) {}
+    override fun logWarn(tag: String?, message: String?) {}
+    override fun logInfo(tag: String?, message: String?) {}
+    override fun logDebug(tag: String?, message: String?) {}
+    override fun logVerbose(tag: String?, message: String?) {}
+    override fun logStackTraceWithMessage(tag: String?, message: String?, e: Exception?) {}
+    override fun logStackTrace(tag: String?, e: Exception?) {}
+}
