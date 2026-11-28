@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFB9C4FF), background = Color(0xFF10132A))) {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.safeDrawingPadding().imePadding()) {
+                    Box(Modifier.background(if (session != null && showTerminal) Color.Black else Color.Transparent).safeDrawingPadding().imePadding()) {
                         val current = session
                         if (current != null && showTerminal) {
                             BackHandler { showTerminal = false }
@@ -67,7 +67,7 @@ class MainActivity : ComponentActivity() {
             Text(if (!installed) "Install" else if (session != null) "Open terminal" else "Start session")
         }
         if (session != null) {
-            OutlinedButton(onClick = { stop(); start() }) { Text("Restart session") }
+            OutlinedButton(enabled = !busy, onClick = { stop(); start() }) { Text("Restart session") }
             OutlinedButton(onClick = { stop(); status = "Session stopped" }) { Text("Stop session") }
         }
         if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -107,6 +107,20 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun start() {
+        if (busy) return
+        busy = true
+        status = "Checking filesystem"
+        thread {
+            val result = runCatching { installer.repairLinks() }
+            runOnUiThread {
+                busy = false
+                status = result.exceptionOrNull()?.message ?: ""
+                if (result.isSuccess) launchShell()
+            }
+        }
+    }
+
+    private fun launchShell() {
         runCatching {
             installer.configureNetwork()
             val env = (runtime.hostEnv + ("TERM" to "xterm-256color")).map { "${it.key}=${it.value}" }

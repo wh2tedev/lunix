@@ -1,8 +1,11 @@
 # Lunix
 Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtual machine: it shares the Android kernel. License: GPL-3.0.
 
-## Status: 0.2.0
-0.1.0 built and launched on a device; extraction failed. 0.2.0 is untested.
+## Status: 0.2.1
+0.2.0 installed Ubuntu and ran apt on a device. 0.2.1 is untested.
+
+Android denies access to /proc/stat. Lunix binds a placeholder so tools such as htop can
+start: CPU usage shown by them is NOT real (always zero).
 
 ## Build
 Push to GitHub and download the `lunix-debug` artifact from Actions, or run

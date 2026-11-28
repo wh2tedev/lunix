@@ -1,10 +1,12 @@
 package org.lunix
 
 import android.content.Context
+import android.os.SystemClock
 import android.system.Os
+import android.system.OsConstants
 import java.io.File
 
-class Runtime(context: Context) {
+class Runtime(private val context: Context) {
     private val libs = context.applicationInfo.nativeLibraryDir
     private val links = File(context.filesDir, "lib").apply { mkdirs() }
     private val tmp = File(context.cacheDir, "proot").apply { mkdirs() }
@@ -23,9 +25,21 @@ class Runtime(context: Context) {
         "LD_LIBRARY_PATH" to "${links.path}:$libs",
     )
 
+    /** Android blocks /proc/stat. This placeholder lets tools start; its CPU counters are all zero. */
+    private fun procStatBind(): List<String> {
+        if (runCatching { File("/proc/stat").bufferedReader().use { it.readLine() } }.isSuccess) return emptyList()
+        val zeros = " 0".repeat(10)
+        val cpus = Os.sysconf(OsConstants._SC_NPROCESSORS_CONF).toInt()
+        val boot = (System.currentTimeMillis() - SystemClock.elapsedRealtime()) / 1000
+        val file = File(context.filesDir, "proc-stat")
+        file.writeText("cpu $zeros\n" + (0 until cpus).joinToString("") { "cpu$it$zeros\n" } + "btime $boot\n")
+        return listOf("-b", "${file.path}:/proc/stat")
+    }
+
     fun shellArgs(rootfs: File, distro: Distro): List<String> = listOf(
         proot, "--kill-on-exit", "--link2symlink", "-0", "-r", rootfs.path,
         "-b", "/dev", "-b", "/proc", "-b", "/sys", "-w", "/root",
+    ) + procStatBind() + listOf(
         "/usr/bin/env", "-i", "HOME=/root", "TERM=xterm-256color", "LANG=C.UTF-8",
         "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
     ) + distro.shell

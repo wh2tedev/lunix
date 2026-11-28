@@ -2,6 +2,7 @@ package org.lunix
 
 import android.content.Context
 import android.net.ConnectivityManager
+import android.system.Os
 import java.io.File
 import java.net.URL
 import java.security.MessageDigest
@@ -17,6 +18,7 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         val staging = File(base, "rootfs.partial")
         val archive = File(base, distro.archive)
         remove(staging)
+        File(base, "links.ok").delete()
 
         progress("Fetching checksum")
         val expected = URL(distro.baseUrl + "SHA256SUMS").readText().lineSequence()
@@ -57,7 +59,29 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         configureNetwork(staging)
         File(staging, "etc/apt/apt.conf.d/99lunix").writeText("APT::Sandbox::User \"root\";\n")
         check(staging.renameTo(rootfs)) { "Cannot activate installation" }
+        repairLinks()
         archive.delete()
+    }
+
+    /**
+     * PRoot's --link2symlink stores absolute host paths. Links created while extracting
+     * still point into the staging directory, so redirect them to the final one.
+     */
+    fun repairLinks() {
+        val done = File(base, "links.ok")
+        if (done.exists()) return
+        val list = File(base, "links.list")
+        val find = ProcessBuilder("/system/bin/find", rootfs.path, "-type", "l").redirectOutput(list).start()
+        check(find.waitFor() == 0) { "Cannot scan the filesystem" }
+        list.forEachLine { path ->
+            val target = Os.readlink(path)
+            if ("/rootfs.partial/" in target) {
+                Os.remove(path)
+                Os.symlink(target.replace("/rootfs.partial/", "/rootfs/"), path)
+            }
+        }
+        list.delete()
+        done.createNewFile()
     }
 
     fun configureNetwork(root: File = rootfs) {
