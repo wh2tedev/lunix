@@ -5,7 +5,7 @@ Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtu
 
 ## Build
 Push to GitHub and download the `lunix-debug` artifact from Actions, or run
-`scripts/fetch-proot.sh && gradle assembleDebug` (JDK 17, Android SDK 35, Gradle 8.9).
+`bash scripts/fetch-proot.sh && gradle assembleDebug` (JDK 17, Android SDK 35, Gradle 8.9).
 
 ## Design
 - PRoot (Termux build, GPL-2.0) runs from nativeLibraryDir with an external loader.
