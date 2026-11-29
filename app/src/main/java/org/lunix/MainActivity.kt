@@ -2,6 +2,8 @@ package org.lunix
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.view.WindowManager
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.widget.FrameLayout
@@ -96,7 +98,11 @@ class MainActivity : ComponentActivity() {
                     val colors = MaterialTheme.colorScheme
                     val back = if (themed) colors.background else Color.Black
                     applyTerminalColors(screen.terminal, themed, back.toArgb(), colors.onSurface.toArgb(), colors.primary.toArgb())
-                    Column(Modifier.fillMaxSize().background(back).safeDrawingPadding()) {
+                    // With the cutout in use, keep clear of only the keyboard and visible system bars.
+                    val area = if (prefs.get(UseCutout)) {
+                        Modifier.windowInsetsPadding(WindowInsets.ime.union(WindowInsets.systemBars))
+                    } else Modifier.safeDrawingPadding()
+                    Column(Modifier.fillMaxSize().background(back).then(area)) {
                         Box(Modifier.weight(1f)) { Console(screen.terminal) }
                         if (prefs.get(ShowExtraKeys)) ExtraKeys(client, prefs, ::nextSession)
                         else client.stickyControl = false
@@ -282,6 +288,11 @@ class MainActivity : ComponentActivity() {
     private fun applyDisplay() {
         palette = prefs.palette
         requestedOrientation = prefs.orientation
+        if (Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
+            layoutInDisplayCutoutMode = if (Build.VERSION.SDK_INT >= 30) {
+                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+        }
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             if (prefs.get(Fullscreen)) hide(WindowInsetsCompat.Type.systemBars())

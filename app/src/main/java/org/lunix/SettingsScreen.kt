@@ -105,6 +105,7 @@ fun SettingsScreen(name: String, prefs: Prefs, storage: String, installed: Boole
                 }
             Switcher(prefs, ThemeTerminal)
             Switcher(prefs, Fullscreen, onDisplayChange)
+            Switcher(prefs, UseCutout)
             Switcher(prefs, KeepScreenOn)
             var orientation by remember { mutableIntStateOf(prefs.orientation) }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

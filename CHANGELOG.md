@@ -1,3 +1,6 @@
+## 0.14.3
+- The terminal can use the camera cutout area (on by default).
+
 ## 0.14.2
 - Fix: the keyboard now opens on tap in Neovim, Helix and other mouse-aware apps.
 - Optional keyboard toggle key.
