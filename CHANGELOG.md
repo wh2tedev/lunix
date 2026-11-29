@@ -1,3 +1,6 @@
+## 0.14.1
+- Small release to test updating from inside the app.
+
 ## 0.14.0
 - Check for updates and install them from About.
 - Releases are published automatically.

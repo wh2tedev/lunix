@@ -10,8 +10,8 @@ android {
         applicationId = "org.lunix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 16
-        versionName = "0.14.0"
+        versionCode = 17
+        versionName = "0.14.1"
         ndk { abiFilters += "arm64-v8a" }
     }
     // A fixed debug key lets new CI builds update the app without erasing Ubuntu.
