@@ -1,3 +1,7 @@
+## 0.14.2
+- Fix: the keyboard now opens on tap in Neovim, Helix and other mouse-aware apps.
+- Optional keyboard toggle key.
+
 ## 0.14.1
 - Small release to test updating from inside the app.
 

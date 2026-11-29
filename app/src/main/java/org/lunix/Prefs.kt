@@ -81,4 +81,5 @@ val ShareStorage = Toggle("shareStorage", "Share phone storage at /sdcard (new s
 val ShowExtraKeys = Toggle("extraKeys", "Show Ctrl and arrow keys", false)
 val ThemeTerminal = Toggle("themeTerminal", "Apply color theme to the terminal", false)
 val AutoCheck = Toggle("autoCheck", "Check when Lunix opens", false)
+val TapKeyboard = Toggle("tapKeyboard", "Open keyboard on tap in mouse-aware apps", true)
 val Fullscreen = Toggle("fullscreen", "Fullscreen", true)

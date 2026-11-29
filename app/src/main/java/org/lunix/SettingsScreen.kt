@@ -71,6 +71,7 @@ fun SettingsScreen(name: String, prefs: Prefs, storage: String, installed: Boole
             Slide(prefs, ScrollStep)
             Switcher(prefs, InvertScroll)
             Switcher(prefs, Haptics)
+            Switcher(prefs, TapKeyboard)
 
             }
             SectionCard("Terminal") {

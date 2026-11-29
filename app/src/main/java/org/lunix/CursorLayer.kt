@@ -84,7 +84,8 @@ class CursorLayer(context: Context, private val terminal: TerminalView) : View(c
     }
 
     private fun showKeyboard() {
-        if (terminal.mEmulator?.isMouseTrackingActive == true) return
+        // Editors enable mouse tracking, yet still need the keyboard after a tap.
+        if (terminal.mEmulator?.isMouseTrackingActive == true && !prefs.get(TapKeyboard)) return
         terminal.requestFocus()
         context.getSystemService(InputMethodManager::class.java).showSoftInput(terminal, 0)
     }
