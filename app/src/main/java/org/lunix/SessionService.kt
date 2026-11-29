@@ -21,7 +21,7 @@ class SessionService : Service() {
         )
         startForeground(1, Notification.Builder(this, "session")
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("Ubuntu session running")
+            .setContentTitle(intent?.getStringExtra("title") ?: "Ubuntu session running")
             .setContentIntent(open)
             .build())
         return START_NOT_STICKY

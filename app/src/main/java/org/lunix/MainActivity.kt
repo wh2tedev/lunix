@@ -5,6 +5,9 @@ import android.net.Uri
 import android.os.Bundle
 import android.provider.DocumentsContract
 import android.widget.FrameLayout
+import androidx.compose.ui.graphics.toArgb
+import com.termux.terminal.TerminalColors
+import java.util.Properties
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -88,7 +91,14 @@ class MainActivity : ComponentActivity() {
             when {
                 screen is TerminalSession -> {
                     BackHandler { showTerminal = false }
-                    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) { Console(screen) }
+                    val themed = prefs.get(ThemeTerminal)
+                    val colors = MaterialTheme.colorScheme
+                    val back = if (themed) colors.background else Color.Black
+                    applyTerminalColors(screen, themed, back.toArgb(), colors.onSurface.toArgb(), colors.primary.toArgb())
+                    Column(Modifier.fillMaxSize().background(back).safeDrawingPadding()) {
+                        Box(Modifier.weight(1f)) { Console(screen) }
+                        if (prefs.get(ShowExtraKeys)) ExtraKeys(client) else client.stickyControl = false
+                    }
                 }
                 screen == "settings" -> Box(centered) {
                     BackHandler { showSettings = false }
@@ -113,7 +123,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Console(current: TerminalSession) = AndroidView(
-        modifier = Modifier.fillMaxSize().background(Color.Black),
+        modifier = Modifier.fillMaxSize(),
         factory = { context ->
             val terminal = TerminalView(context, null).apply {
                 setTerminalViewClient(client)
@@ -132,7 +142,24 @@ class MainActivity : ComponentActivity() {
         },
     )
 
+    /** Changes only background, text and cursor; the 16 ANSI colors stay standard. */
+    private fun applyTerminalColors(current: TerminalSession, themed: Boolean, back: Int, text: Int, cursor: Int) {
+        val properties = Properties()
+        if (themed) {
+            fun hex(color: Int) = "#%06x".format(color and 0xFFFFFF)
+            properties["background"] = hex(back)
+            properties["foreground"] = hex(text)
+            properties["cursor"] = hex(cursor)
+        }
+        TerminalColors.COLOR_SCHEME.updateWith(properties)
+        current.emulator?.mColors?.reset()
+    }
+
+    private fun keepAlive(title: String) =
+        startForegroundService(Intent(this, SessionService::class.java).putExtra("title", title))
+
     private fun install() {
+        keepAlive("Installing ${Ubuntu.name}")
         busy = true
         thread {
             val result = runCatching { installer.install { step -> runOnUiThread { status = step } } }
@@ -140,6 +167,7 @@ class MainActivity : ComponentActivity() {
                 busy = false
                 installed = installer.installed
                 status = result.exceptionOrNull()?.message ?: "Ready"
+                stopService(Intent(this, SessionService::class.java))
             }
         }
     }

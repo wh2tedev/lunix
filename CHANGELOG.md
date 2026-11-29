@@ -1,3 +1,8 @@
+## 0.10.0
+- Optional Ctrl and arrow keys.
+- Option to apply the color theme to the terminal.
+- Detailed install progress, free space check and a foreground notification while installing.
+
 ## 0.9.0
 - Terminal native library rebuilt with 16 KB page alignment (not tested on a 16 KB device).
 - Third-party source archive attached to releases.

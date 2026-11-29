@@ -75,6 +75,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             SectionCard("Terminal") {
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
+            Switcher(prefs, ShowExtraKeys)
             Switcher(prefs, VolumeKeys)
             Text("Three-finger tap: select and copy text.")
             Text("Volume down: Ctrl. Volume up + E: Esc, T: Tab, W A S D: arrows.")
@@ -94,6 +95,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
                         }, label = { Text(name) })
                     }
                 }
+            Switcher(prefs, ThemeTerminal)
             Switcher(prefs, Fullscreen, onDisplayChange)
             Switcher(prefs, KeepScreenOn)
             var orientation by remember { mutableIntStateOf(prefs.orientation) }

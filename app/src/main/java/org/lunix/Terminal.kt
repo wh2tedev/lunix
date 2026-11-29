@@ -17,6 +17,7 @@ class TerminalClient(private val context: Context, private val onExit: () -> Uni
     TerminalViewClient, TerminalSessionClient {
     var view: TerminalView? = null
     private var control = false
+    var stickyControl = false
     private var function = false
 
     private fun volume(keyCode: Int, down: Boolean): Boolean {
@@ -62,7 +63,7 @@ class TerminalClient(private val context: Context, private val onExit: () -> Uni
     override fun onKeyDown(keyCode: Int, e: KeyEvent, session: TerminalSession) = volume(keyCode, true)
     override fun onKeyUp(keyCode: Int, e: KeyEvent) = volume(keyCode, false)
     override fun onLongPress(event: MotionEvent) = false
-    override fun readControlKey() = control
+    override fun readControlKey() = control || stickyControl
     override fun readAltKey() = false
     override fun readShiftKey() = false
     override fun readFnKey() = false

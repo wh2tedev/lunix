@@ -18,6 +18,8 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
     /** Blocking. Work happens in a staging directory that is renamed only on success. */
     fun install(progress: (String) -> Unit) {
         base.mkdirs()
+        val freeMb = base.usableSpace shr 20
+        check(freeMb >= 600) { "Not enough space: $freeMb MB free, at least 600 MB needed" }
         val staging = File(base, "rootfs.partial")
         val archive = File(base, distro.archive)
         remove(staging)
@@ -28,24 +30,37 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
 
         if (!archive.exists() || sha256(archive) != expected) {
             download(archive, progress)
+            progress("Verifying SHA-256 of ${distro.archive}")
             if (sha256(archive) != expected) { archive.delete(); error("Checksum mismatch. Try again.") }
         }
 
-        progress("Extracting")
+        progress("Extracting ${distro.archive}")
         check(staging.mkdirs()) { "Cannot create staging directory" }
-        val log = File(base, "extract.log")
-        val process = ProcessBuilder(
+        val builder = ProcessBuilder(
             runtime.proot, "--link2symlink", "-0", "/system/bin/tar",
-            "-xzf", archive.path, "-C", staging.path,
-        ).redirectErrorStream(true).redirectOutput(log)
-        process.environment().putAll(runtime.hostEnv)
-        val code = process.start().waitFor()
-        check(code == 0) { "Extraction failed ($code): ${log.readText().takeLast(500)}" }
+            "-xzvf", archive.path, "-C", staging.path,
+        ).redirectErrorStream(true)
+        builder.environment().putAll(runtime.hostEnv)
+        val process = builder.start()
+        val tail = ArrayDeque<String>()
+        var count = 0
+        var last = 0L
+        process.inputStream.bufferedReader().forEachLine { line ->
+            count++
+            tail.addLast(line)
+            if (tail.size > 8) tail.removeFirst()
+            val now = System.currentTimeMillis()
+            if (now - last > 80) { last = now; progress("Extracting file $count\n$line") }
+        }
+        val code = process.waitFor()
+        check(code == 0) { "Extraction failed ($code): ${tail.joinToString("\n")}" }
 
-        progress("Configuring")
+        progress("Configuring DNS and hosts")
         configureNetwork(staging)
+        progress("Configuring APT")
         File(staging, "etc/apt/apt.conf.d/99lunix").writeText("APT::Sandbox::User \"root\";\n")
         check(staging.renameTo(rootfs)) { "Cannot activate installation" }
+        progress("Repairing file links")
         repairLinks()
         archive.delete()
     }
@@ -81,6 +96,8 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         if (connection.responseCode == 416) { target.delete(); error("Partial download was invalid. Try again.") }
         val resumed = connection.responseCode == 206
         var total = if (resumed) have else 0L
+        val size = connection.contentLengthLong.let { if (it > 0) it + total else -1L }
+        fun mb(bytes: Long) = "%.1f".format(bytes / 1048576.0)
         var shown = -1L
         connection.inputStream.use { input ->
             FileOutputStream(target, resumed).use { output ->
@@ -90,8 +107,12 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
                     if (n < 0) break
                     output.write(buffer, 0, n)
                     total += n
-                    val mb = total shr 20
-                    if (mb != shown) { shown = mb; progress("Downloading ${distro.name}: $mb MB") }
+                    val step = total / 262144
+                    if (step != shown) {
+                        shown = step
+                        val amount = if (size > 0) "${mb(total)} of ${mb(size)} MB (${total * 100 / size}%)" else "${mb(total)} MB"
+                        progress("Downloading ${distro.archive}\nfrom ${connection.url.host}\n$amount")
+                    }
                 }
             }
         }
