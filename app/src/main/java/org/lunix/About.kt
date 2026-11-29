@@ -28,7 +28,7 @@ private val Components = listOf(
 )
 
 @Composable
-fun AboutScreen() {
+fun AboutScreen(onIntro: () -> Unit) {
     val context = LocalContext.current
     val version = remember { context.packageManager.getPackageInfo(context.packageName, 0).versionName }
     val license = remember { context.assets.open("LICENSE.txt").bufferedReader().use { it.readText() } }
@@ -37,6 +37,8 @@ fun AboutScreen() {
         Text("Lunix", fontSize = 40.sp)
         Text("Version $version")
         Text("Ubuntu and Debian userspace on Android without root. It is not a virtual machine: Linux programs run on the Android kernel.")
+
+        OutlinedButton(onClick = onIntro) { Text("Show the introduction") }
 
         Title("Credits")
         Text("Created by wh2tedev.\nThanks to the PRoot, Termux, Ubuntu and Android open source communities.")

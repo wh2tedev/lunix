@@ -137,6 +137,9 @@ fun SettingsScreen(name: String, prefs: Prefs, storage: String, installed: Boole
             }
 
             }
+            SectionCard("Background") {
+                BatteryButton()
+            }
             SectionCard("Diagnostics") {
             Diagnostics()
 

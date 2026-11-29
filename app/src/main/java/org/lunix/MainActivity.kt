@@ -41,6 +41,7 @@ class MainActivity : ComponentActivity() {
     private var installed by mutableStateOf(false)
     private var palette by mutableIntStateOf(0)
     private var showAbout by mutableStateOf(false)
+    private var showIntro by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
     private var storage by mutableStateOf("…")
     private lateinit var prefs: Prefs
@@ -52,6 +53,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(applicationContext)
+        showIntro = !prefs.introSeen
         applyDisplay()
         runtime = Runtime(this)
         client = TerminalClient(applicationContext, ::sessionExited)
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens() {
         val terminal = current.takeIf { showTerminal }
-        val target: Any = terminal ?: if (showAbout) "about" else if (showSettings) "settings" else "home"
+        val target: Any = terminal ?: if (showIntro) "intro" else if (showAbout) "about" else if (showSettings) "settings" else "home"
         AnimatedContent(
             target,
             transitionSpec = {
@@ -99,9 +101,15 @@ class MainActivity : ComponentActivity() {
                         else client.stickyControl = false
                     }
                 }
+                screen == "intro" -> Box(centered) {
+                    Onboarding {
+                        prefs.introSeen = true
+                        showIntro = false
+                    }
+                }
                 screen == "about" -> Box(centered) {
                     BackHandler { showAbout = false }
-                    AboutScreen()
+                    AboutScreen { showAbout = false; showSettings = false; showIntro = true }
                 }
                 screen == "settings" -> Box(centered) {
                     BackHandler { showSettings = false }

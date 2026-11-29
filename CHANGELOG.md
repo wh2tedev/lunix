@@ -1,3 +1,7 @@
+## 0.13.0
+- First-run introduction.
+- Option to exclude Lunix from battery optimization.
+
 ## 0.12.0
 - Debian 13 as a second distribution.
 - Multiple concurrent sessions.

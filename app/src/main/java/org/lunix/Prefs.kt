@@ -26,6 +26,9 @@ class Prefs(private val context: Context) {
     var keyAlignment: Int
         get() = store.getInt("keyAlignment", 1)
         set(value) = store.edit().putInt("keyAlignment", value).apply()
+    var introSeen: Boolean
+        get() = store.getBoolean("introSeen", false)
+        set(value) = store.edit().putBoolean("introSeen", value).apply()
     var distro: String
         get() = store.getString("distro", "ubuntu-24.04")!!
         set(value) = store.edit().putString("distro", value).apply()

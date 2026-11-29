@@ -73,7 +73,7 @@ fun ExpressiveButton(
 
 /** Floating moon with twinkling stars: outline, crescent or full according to the state. */
 @Composable
-private fun Moon(installed: Boolean, running: Boolean, label: String) {
+fun Moon(installed: Boolean, running: Boolean, label: String) {
     val loop = rememberInfiniteTransition(label = "sky")
     val float by loop.animateFloat(-1f, 1f, infiniteRepeatable(tween(3200, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "float")
     val twinkle by loop.animateFloat(0f, 1f, infiniteRepeatable(tween(1800), RepeatMode.Reverse), label = "twinkle")
