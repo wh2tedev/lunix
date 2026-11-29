@@ -2,7 +2,6 @@ name: Build APK
 on:
   push:
     branches: ["**"]
-    tags: ["v*"]
   workflow_dispatch:
 permissions:
   contents: write
@@ -43,7 +42,17 @@ jobs:
       - run: bash scripts/collect-sources.sh
       - uses: actions/upload-artifact@v4
         with: { name: third-party-sources, path: lunix-third-party-sources.tar.gz }
+      # Every new versionName pushed to main gets one release; existing releases are left alone.
       - name: Publish GitHub release
-        if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_B64 != ''
+        if: github.ref == 'refs/heads/main' && env.KEYSTORE_B64 != ''
         env: { GH_TOKEN: "${{ github.token }}" }
-        run: gh release create "$GITHUB_REF_NAME" lunix.apk lunix.apk.sha256 scripts/proot.lock lunix-third-party-sources.tar.gz --notes-file CHANGELOG.md
+        run: |
+          version=$(sed -n 's/.*versionName = "\(.*\)".*/\1/p' app/build.gradle.kts)
+          test -n "$version"
+          if gh release view "v$version" >/dev/null 2>&1; then
+            echo "Release v$version already exists"
+            exit 0
+          fi
+          awk -v h="## $version" '$0==h{on=1;next} /^## /{on=0} on' CHANGELOG.md > notes.md
+          gh release create "v$version" --target "$GITHUB_SHA" --title "Lunix $version" --notes-file notes.md \
+            lunix.apk lunix.apk.sha256 scripts/proot.lock lunix-third-party-sources.tar.gz
