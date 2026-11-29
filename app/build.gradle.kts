@@ -10,13 +10,23 @@ android {
         applicationId = "org.lunix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 8
-        versionName = "0.7.0"
+        versionCode = 9
+        versionName = "0.8.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     // A fixed debug key lets new CI builds update the app without erasing Ubuntu.
     val debugKey = file("debug.keystore")
     if (debugKey.exists()) signingConfigs.getByName("debug").storeFile = debugKey
+    // The release key comes only from the environment and is never committed.
+    System.getenv("KEYSTORE_FILE")?.let { path ->
+        val release = signingConfigs.create("release") {
+            storeFile = file(path)
+            storePassword = System.getenv("KEYSTORE_PASSWORD")
+            keyAlias = "lunix"
+            keyPassword = System.getenv("KEYSTORE_PASSWORD")
+        }
+        buildTypes.getByName("release").signingConfig = release
+    }
     buildFeatures { compose = true }
     // PRoot must be extracted to nativeLibraryDir to be executable.
     packaging { jniLibs { useLegacyPackaging = true } }

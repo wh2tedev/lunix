@@ -1,15 +1,43 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+    branches: ["**"]
+    tags: ["v*"]
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-24.04
+    env:
+      KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 17 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "8.9" }
+      - run: bash scripts/pin-rootfs.sh
       - run: bash scripts/fetch-proot.sh
       - run: gradle assembleDebug
       - uses: actions/upload-artifact@v4
-        with: { name: lunix-debug, path: app/build/outputs/apk/debug/*.apk }
+        with:
+          name: lunix-debug
+          path: app/build/outputs/apk/debug/*.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: proot-lock, path: scripts/proot.lock }
+      - name: Signed release
+        if: env.KEYSTORE_B64 != ''
+        run: |
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" gradle assembleRelease
+          cp app/build/outputs/apk/release/app-release.apk lunix.apk
+          sha256sum lunix.apk > lunix.apk.sha256
+      - uses: actions/upload-artifact@v4
+        if: env.KEYSTORE_B64 != ''
+        with: { name: lunix-release, path: "lunix.apk*" }
+      - name: Publish GitHub release
+        if: startsWith(github.ref, 'refs/tags/v') && env.KEYSTORE_B64 != ''
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: gh release create "$GITHUB_REF_NAME" lunix.apk lunix.apk.sha256 scripts/proot.lock --notes-file CHANGELOG.md

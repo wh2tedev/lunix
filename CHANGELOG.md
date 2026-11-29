@@ -1,0 +1,7 @@
+## 0.8.0
+- Back up and restore Ubuntu.
+- Rootfs hash verified against Ubuntu's GPG signature at build time.
+- Private release signing, GitHub releases and a PRoot lock file.
+
+## 0.1.0 to 0.7.0
+- Ubuntu 24.04 ARM64 under PRoot, terminal, touch cursor, background session, settings and new interface.

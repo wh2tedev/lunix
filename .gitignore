@@ -2,3 +2,6 @@ app/src/main/jniLibs/
 build/
 .gradle/
 local.properties
+app/src/main/assets/rootfs.sha256
+*.jks
+*release.keystore

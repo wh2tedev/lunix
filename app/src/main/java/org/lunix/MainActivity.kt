@@ -1,7 +1,9 @@
 package org.lunix
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.widget.FrameLayout
 import androidx.compose.animation.*
 import androidx.compose.animation.core.Spring
@@ -37,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var showSettings by mutableStateOf(false)
     private var storage by mutableStateOf("…")
     private lateinit var prefs: Prefs
+    private lateinit var backups: Backup
     private lateinit var runtime: Runtime
     private lateinit var installer: Installer
     private lateinit var client: TerminalClient
@@ -54,6 +57,8 @@ class MainActivity : ComponentActivity() {
         session?.updateTerminalSessionClient(client)
         showTerminal = session != null
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        backups = Backup(applicationContext, Ubuntu)
+        backups.recover()
         installed = installer.installed
         setContent {
             MaterialTheme(colorScheme = lunixColors(this, palette)) {
@@ -87,7 +92,7 @@ class MainActivity : ComponentActivity() {
                 }
                 screen == "settings" -> Box(centered) {
                     BackHandler { showSettings = false }
-                    SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu)
+                    SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu, ::backup, ::restore)
                 }
                 else -> Box(centered) {
                     HomeScreen(
@@ -198,6 +203,29 @@ class MainActivity : ComponentActivity() {
         thread {
             val result = runCatching { installer.usage() }.getOrDefault("an unknown amount")
             runOnUiThread { storage = result }
+        }
+    }
+
+    private fun backup(uri: Uri) = longTask("Backing up. Keep Lunix open", "Backup saved") {
+        runCatching { backups.export(uri) }
+            .onFailure { DocumentsContract.deleteDocument(contentResolver, uri) }.getOrThrow()
+    }
+
+    private fun restore(uri: Uri) = longTask("Restoring. Keep Lunix open", "Backup restored") { backups.restore(uri) }
+
+    private fun longTask(running: String, done: String, work: () -> Unit) {
+        if (busy) return
+        stop()
+        busy = true
+        showSettings = false
+        status = running
+        thread {
+            val result = runCatching(work)
+            runOnUiThread {
+                busy = false
+                installed = installer.installed
+                status = result.exceptionOrNull()?.message ?: done
+            }
         }
     }
 

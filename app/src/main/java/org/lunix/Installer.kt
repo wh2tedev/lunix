@@ -23,10 +23,8 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         remove(staging)
         File(base, "links.ok").delete()
 
-        progress("Fetching checksum")
-        val expected = URL(distro.baseUrl + "SHA256SUMS").readText().lineSequence()
-            .firstOrNull { it.endsWith(distro.archive) }?.substringBefore(' ')
-            ?: error("Checksum not listed for ${distro.archive}")
+        // Written by scripts/pin-rootfs.sh after verifying Ubuntu's signature.
+        val expected = context.assets.open("rootfs.sha256").bufferedReader().use { it.readText().trim() }
 
         if (!archive.exists() || sha256(archive) != expected) {
             download(archive, progress)

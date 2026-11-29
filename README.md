@@ -1,20 +1,27 @@
 # Lunix
 Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtual machine: it shares the Android kernel. License: GPL-3.0.
 
-## Status: 0.7.0
-0.2.0 installed Ubuntu and ran apt on a device. 0.7.0 is untested.
-
-Android denies access to /proc/stat. Lunix binds a placeholder so tools such as htop can
-start: CPU usage shown by them is NOT real (always zero).
+## Features
+Install Ubuntu, Bash and APT, touch cursor, custom cursor image, background session,
+backup and restore, optional /sdcard sharing.
 
 ## Build
-Push to GitHub and download the `lunix-debug` artifact from Actions, or run
-`bash scripts/fetch-proot.sh && gradle assembleDebug` (JDK 17, Android SDK 35, Gradle 8.9).
+Push to GitHub and download an artifact from Actions. Locally (Ubuntu, JDK 17, Android SDK 35,
+Gradle 8.9): `bash scripts/pin-rootfs.sh && bash scripts/fetch-proot.sh && gradle assembleDebug`.
+
+Commit the `proot.lock` artifact as `scripts/proot.lock` to pin binaries. Termux may remove old
+packages; delete the lock to update.
+
+## Release signing
+    keytool -genkeypair -keystore lunix-release.keystore -alias lunix -keyalg RSA -keysize 4096 -validity 10000
+    base64 -w0 lunix-release.keystore
+Add repository secrets `KEYSTORE_B64` (that output) and `KEYSTORE_PASSWORD`. Keep an offline copy of
+the key. Pushing a tag such as `v0.8.0` publishes a release. See THIRD_PARTY_NOTICES.md.
 
 ## Design
 - PRoot (Termux build, GPL-2.0) runs from nativeLibraryDir with an external loader.
 - Termux terminal-emulator and terminal-view 0.118.0 provide the PTY and rendering.
-- The rootfs is checked against SHA256SUMS over HTTPS (GPG signature is not verified).
+- The build verifies Ubuntu's GPG signature; the app checks the download against that hash.
 
 ## Touch cursor
 Drag to move, tap to click, tap twice to double-click, two-finger tap to right-click,

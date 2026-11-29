@@ -30,7 +30,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayChange: () -> Unit, onDelete: () -> Unit) {
+fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayChange: () -> Unit, onDelete: () -> Unit,
+                   onBackup: (Uri) -> Unit, onRestore: (Uri) -> Unit) {
+    var restoreFrom by remember { mutableStateOf<Uri?>(null) }
+    val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) {
+        if (it != null) onBackup(it)
+    }
+    val open = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { restoreFrom = it }
     // Bumping the revision rebuilds the controls after a reset.
     var revision by remember { mutableIntStateOf(0) }
     var confirmDelete by remember { mutableStateOf(false) }
@@ -103,6 +109,11 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             }
             SectionCard("Storage") {
             Text("Ubuntu uses $storage")
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = installed, onClick = { create.launch("lunix-backup.tar.gz") }) { Text("Back up") }
+                OutlinedButton(onClick = { open.launch(arrayOf("*/*")) }) { Text("Restore") }
+            }
+            Text("Backing up or restoring stops the session. Backups are not encrypted.")
             OutlinedButton(enabled = installed, onClick = { confirmDelete = true }) { Text("Delete Ubuntu") }
 
             if (Build.VERSION.SDK_INT >= 30) {
@@ -125,6 +136,15 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             OutlinedButton(onClick = { prefs.reset(); onDisplayChange(); revision++ }) { Text("Restore default settings") }
             }
         }
+    }
+    restoreFrom?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { restoreFrom = null },
+            title = { Text("Restore this backup?") },
+            text = { Text("It replaces the current Ubuntu system. Only restore backups you made yourself.") },
+            confirmButton = { TextButton(onClick = { restoreFrom = null; onRestore(uri) }) { Text("Restore") } },
+            dismissButton = { TextButton(onClick = { restoreFrom = null }) { Text("Cancel") } },
+        )
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
