@@ -24,6 +24,7 @@ private val Components = listOf(
     "Termux terminal emulator and view, Apache-2.0" to "https://github.com/termux/termux-app",
     "Jetpack Compose and AndroidX, Apache-2.0" to "https://developer.android.com/jetpack",
     "Ubuntu, downloaded from Canonical" to "https://ubuntu.com/legal",
+    "Debian, downloaded from the official container artifacts" to "https://www.debian.org/legal/",
 )
 
 @Composable
@@ -35,7 +36,7 @@ fun AboutScreen() {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp).animateContentSize()) {
         Text("Lunix", fontSize = 40.sp)
         Text("Version $version")
-        Text("Ubuntu userspace on Android without root. It is not a virtual machine: Linux programs run on the Android kernel.")
+        Text("Ubuntu and Debian userspace on Android without root. It is not a virtual machine: Linux programs run on the Android kernel.")
 
         Title("Credits")
         Text("Created by wh2tedev.\nThanks to the PRoot, Termux, Ubuntu and Android open source communities.")
@@ -45,9 +46,9 @@ fun AboutScreen() {
         Components.forEach { Link(it.first, it.second) }
 
         Title("Privacy")
-        Text("No ads, analytics or accounts. Lunix downloads Ubuntu from cdimage.ubuntu.com. Programs you run, such as APT, make their own connections. Phone storage is shared only if you enable it. Backups are not encrypted.")
+        Text("No ads, analytics or accounts. Lunix downloads Ubuntu from cdimage.ubuntu.com and Debian from GitHub. Programs you run, such as APT, make their own connections. Phone storage is shared only if you enable it. Backups are not encrypted.")
         Title("License and legal")
-        Text("Copyright © 2026 wh2tedev. Free software under the GNU General Public License version 3, with no warranty.\nUbuntu is a trademark of Canonical. Lunix is not affiliated with or endorsed by Canonical, Termux or Google.")
+        Text("Copyright © 2026 wh2tedev. Free software under the GNU General Public License version 3, with no warranty.\nUbuntu is a trademark of Canonical; Debian is a trademark of Software in the Public Interest. Lunix is not affiliated with or endorsed by Canonical, Termux or Google.")
         OutlinedButton(onClick = { showLicense = !showLicense }) { Text(if (showLicense) "Hide license" else "Read the GPL-3.0") }
         if (showLicense) Text(license, fontSize = 11.sp)
     }

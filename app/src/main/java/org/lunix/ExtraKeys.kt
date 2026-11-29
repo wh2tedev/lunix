@@ -24,10 +24,11 @@ val KeyCatalog = linkedMapOf(
     "down" to ("↓" to KeyEvent.KEYCODE_DPAD_DOWN), "right" to ("→" to KeyEvent.KEYCODE_DPAD_RIGHT),
     "home" to ("Home" to KeyEvent.KEYCODE_MOVE_HOME), "end" to ("End" to KeyEvent.KEYCODE_MOVE_END),
     "pgup" to ("PgUp" to KeyEvent.KEYCODE_PAGE_UP), "pgdn" to ("PgDn" to KeyEvent.KEYCODE_PAGE_DOWN),
+    "next" to ("⇄" to -1),
 )
 
 @Composable
-fun ExtraKeys(client: TerminalClient, prefs: Prefs) {
+fun ExtraKeys(client: TerminalClient, prefs: Prefs, onNext: () -> Unit) {
     val keys = prefs.keys
     var control by remember { mutableStateOf(client.stickyControl && "ctrl" in keys) }
     SideEffect { client.stickyControl = control }
@@ -39,8 +40,9 @@ fun ExtraKeys(client: TerminalClient, prefs: Prefs) {
         ) {
             keys.forEach { id ->
                 val (label, code) = KeyCatalog.getValue(id)
-                Key(label, code == 0 && control, code != 0, prefs.get(KeyWidth), prefs.get(KeyHeight)) {
+                Key(label, code == 0 && control, code > 0, prefs.get(KeyWidth), prefs.get(KeyHeight)) {
                     if (code == 0) control = !control
+                    else if (code == -1) onNext()
                     else client.view?.handleKeyCode(code, if (control) KeyHandler.KEYMOD_CTRL else 0)
                 }
             }

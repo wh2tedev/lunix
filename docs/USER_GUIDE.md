@@ -2,6 +2,11 @@
 ## Install
 Tap **Install Ubuntu** and keep the app in recent apps until it finishes.
 
+## Distributions and sessions
+Choose Ubuntu or Debian on the home screen. Each has its own files. **New session** opens another shell.
+In the terminal, volume up + N or the optional ⇄ key switches sessions. Backups and deletion apply to the
+selected distribution.
+
 ## Cursor gestures
 | Gesture | Action |
 |---|---|

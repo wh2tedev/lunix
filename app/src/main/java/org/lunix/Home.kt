@@ -103,7 +103,8 @@ private fun Moon(installed: Boolean, running: Boolean, label: String) {
 @Composable
 fun HomeScreen(
     distro: String, installed: Boolean, running: Boolean, busy: Boolean, status: String,
-    onPrimary: () -> Unit, onRestart: () -> Unit, onStop: () -> Unit, onSettings: () -> Unit,
+    onPrimary: () -> Unit, onSettings: () -> Unit,
+    selector: @Composable () -> Unit, sessions: @Composable () -> Unit,
 ) {
     val state = if (running) "Session running" else if (installed) "Ready to start" else "Not installed"
     val entrance = remember { MutableTransitionState(false).apply { targetState = true } }
@@ -125,6 +126,7 @@ fun HomeScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                selector()
                 Surface(shape = RoundedCornerShape(50), color = MaterialTheme.colorScheme.primaryContainer) {
                     AnimatedContent(state, label = "state") { Text(it, Modifier.padding(20.dp, 8.dp)) }
                 }
@@ -133,12 +135,7 @@ fun HomeScreen(
                     if (installed) Icons.Default.PlayArrow else Icons.Default.KeyboardArrowDown,
                     onPrimary, Modifier.fillMaxWidth(), enabled = !busy,
                 )
-                AnimatedVisibility(running, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        ExpressiveButton("Restart", Icons.Default.Refresh, onRestart, Modifier.weight(1f), !busy, true, true)
-                        ExpressiveButton("Stop", Icons.Default.Close, onStop, Modifier.weight(1f), !busy, true)
-                    }
-                }
+                sessions()
                 ExpressiveButton("Settings", Icons.Default.Settings, onSettings, Modifier.fillMaxWidth(), !busy, true, true)
                 AnimatedVisibility(busy) { LinearProgressIndicator(Modifier.fillMaxWidth()) }
                 if (status.isNotEmpty()) Text(status, color = MaterialTheme.colorScheme.onSurfaceVariant)

@@ -1,3 +1,7 @@
+## 0.12.0
+- Debian 13 as a second distribution.
+- Multiple concurrent sessions.
+
 ## 0.11.0
 - Customizable extra keys: selection, order, size, spacing and position.
 - About screen with credits, licenses and privacy.

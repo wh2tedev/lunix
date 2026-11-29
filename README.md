@@ -10,7 +10,8 @@ Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtu
 <img src="docs/screenshots/landscape.jpg" width="620" alt="Home screen in landscape">
 
 ## Features
-- Ubuntu 24.04 LTS ARM64 with Bash and APT, no root
+- Ubuntu 24.04 LTS and Debian 13 ARM64 with Bash and APT, no root
+- Up to six concurrent sessions
 - Touch cursor with gestures, custom cursor image, mouse support
 - Customizable extra keys and color themes
 - Background session, backup and restore, optional /sdcard sharing
@@ -41,7 +42,7 @@ Add repository secrets `KEYSTORE_B64` (that output) and `KEYSTORE_PASSWORD`. Kee
 the key. Pushing a tag such as `v0.8.0` publishes a release. See THIRD_PARTY_NOTICES.md.
 
 ## Limitations
-- One distribution and one session.
+- At most six sessions. Sessions end if Android kills the app.
 - No desktop environment, kernel modules or systemd.
 - CPU counters in /proc/stat are placeholders on devices that block it.
 - 16 KB page support is untested on real hardware.

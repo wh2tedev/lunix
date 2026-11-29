@@ -30,7 +30,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayChange: () -> Unit, onDelete: () -> Unit,
+fun SettingsScreen(name: String, prefs: Prefs, storage: String, installed: Boolean, onDisplayChange: () -> Unit, onDelete: () -> Unit,
                    onBackup: (Uri) -> Unit, onRestore: (Uri) -> Unit, onAbout: () -> Unit) {
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) {
@@ -77,7 +77,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
             Switcher(prefs, VolumeKeys)
-            Text("Three-finger tap: select and copy text.")
+            Text("Three-finger tap: select and copy text. Volume up + N: next session.")
             Text("Volume down: Ctrl. Volume up + E: Esc, T: Tab, W A S D: arrows.")
             Switcher(prefs, Welcome)
             var greeting by remember { mutableStateOf(prefs.greeting) }
@@ -117,13 +117,13 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
 
             }
             SectionCard("Storage") {
-            Text("Ubuntu uses $storage")
+            Text("$name uses $storage")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(enabled = installed, onClick = { create.launch("lunix-backup.tar.gz") }) { Text("Back up") }
                 OutlinedButton(onClick = { open.launch(arrayOf("*/*")) }) { Text("Restore") }
             }
             Text("Backing up or restoring stops the session. Backups are not encrypted.")
-            OutlinedButton(enabled = installed, onClick = { confirmDelete = true }) { Text("Delete Ubuntu") }
+            OutlinedButton(enabled = installed, onClick = { confirmDelete = true }) { Text("Delete $name") }
 
             if (Build.VERSION.SDK_INT >= 30) {
                 val context = LocalContext.current
@@ -133,7 +133,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
                             Uri.parse("package:${context.packageName}")),
                     )
                 }
-                Text("Needs all files access. Commands in Ubuntu can then change or delete your phone's files.")
+                Text("Needs all files access. Commands in Linux can then change or delete your phone's files.")
             }
 
             }
@@ -150,15 +150,15 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
         AlertDialog(
             onDismissRequest = { restoreFrom = null },
             title = { Text("Restore this backup?") },
-            text = { Text("It replaces the current Ubuntu system. Only restore backups you made yourself.") },
+            text = { Text("It replaces the current $name system. Only restore backups you made yourself.") },
             confirmButton = { TextButton(onClick = { restoreFrom = null; onRestore(uri) }) { Text("Restore") } },
             dismissButton = { TextButton(onClick = { restoreFrom = null }) { Text("Cancel") } },
         )
     }
     if (confirmDelete) AlertDialog(
         onDismissRequest = { confirmDelete = false },
-        title = { Text("Delete Ubuntu?") },
-        text = { Text("The session stops and all files and packages inside Ubuntu are permanently erased.") },
+        title = { Text("Delete $name?") },
+        text = { Text("The session stops and all files and packages inside $name are permanently erased.") },
         confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Delete") } },
         dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
     )

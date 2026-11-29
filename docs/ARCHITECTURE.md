@@ -14,4 +14,4 @@
 
 PRoot is executed from `nativeLibraryDir` with an external loader, which satisfies Android's ban on
 executing files from app data. The installer extracts into a staging directory and renames it on success.
-Adding a distribution still requires a selector and per-distribution configuration; today only Ubuntu exists.
+A distribution is one entry in Distro.kt plus its pinned hash in scripts/pin-rootfs.sh. Sessions.kt holds the open sessions.

@@ -25,8 +25,8 @@ class Installer(private val context: Context, private val runtime: Runtime, priv
         remove(staging)
         File(base, "links.ok").delete()
 
-        // Written by scripts/pin-rootfs.sh after verifying Ubuntu's signature.
-        val expected = context.assets.open("rootfs.sha256").bufferedReader().use { it.readText().trim() }
+        // Written by scripts/pin-rootfs.sh after checking the published rootfs.
+        val expected = context.assets.open("${distro.id}.sha256").bufferedReader().use { it.readText().trim() }
 
         if (!archive.exists() || sha256(archive) != expected) {
             download(archive, progress)

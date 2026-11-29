@@ -13,11 +13,12 @@ import com.termux.terminal.TerminalSessionClient
 import com.termux.view.TerminalView
 import com.termux.view.TerminalViewClient
 
-class TerminalClient(private val context: Context, private val onExit: () -> Unit) :
+class TerminalClient(private val context: Context, private val onExit: (TerminalSession) -> Unit) :
     TerminalViewClient, TerminalSessionClient {
     var view: TerminalView? = null
     private var control = false
     var stickyControl = false
+    var onNext: () -> Unit = {}
     private var function = false
 
     private fun volume(keyCode: Int, down: Boolean): Boolean {
@@ -33,7 +34,7 @@ class TerminalClient(private val context: Context, private val onExit: () -> Uni
 
     override fun onTextChanged(s: TerminalSession) { view?.onScreenUpdated() }
     override fun onTitleChanged(s: TerminalSession) {}
-    override fun onSessionFinished(s: TerminalSession) = onExit()
+    override fun onSessionFinished(s: TerminalSession) = onExit(s)
     override fun onCopyTextToClipboard(s: TerminalSession, text: String) {
         clipboard.setPrimaryClip(ClipData.newPlainText("Lunix", text))
     }
@@ -69,6 +70,7 @@ class TerminalClient(private val context: Context, private val onExit: () -> Uni
     override fun readFnKey() = false
     override fun onCodePoint(codePoint: Int, ctrlDown: Boolean, session: TerminalSession): Boolean {
         if (!function) return false
+        if (Character.toLowerCase(codePoint) == 'n'.code) { onNext(); return true }
         val sequence = when (Character.toLowerCase(codePoint)) {
             'e'.code -> "\u001b"
             't'.code -> "\t"

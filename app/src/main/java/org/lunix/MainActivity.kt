@@ -33,7 +33,8 @@ import com.termux.view.TerminalView
 import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
-    private var session by mutableStateOf<TerminalSession?>(null)
+    private var current by mutableStateOf<LinuxSession?>(null)
+    private var distro by mutableStateOf(Ubuntu)
     private var showTerminal by mutableStateOf(false)
     private var status by mutableStateOf("")
     private var busy by mutableStateOf(false)
@@ -43,26 +44,22 @@ class MainActivity : ComponentActivity() {
     private var showSettings by mutableStateOf(false)
     private var storage by mutableStateOf("…")
     private lateinit var prefs: Prefs
-    private lateinit var backups: Backup
     private lateinit var runtime: Runtime
-    private lateinit var installer: Installer
     private lateinit var client: TerminalClient
+    private val installer get() = Installer(applicationContext, runtime, distro)
+    private val backups get() = Backup(applicationContext, distro)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(applicationContext)
         applyDisplay()
         runtime = Runtime(this)
-        installer = Installer(applicationContext, runtime, Ubuntu)
-        client = TerminalClient(applicationContext) {
-            if (SessionService.session?.isRunning != true) { stop(); status = "Session ended" }
-        }
-        session = SessionService.session?.takeIf { it.isRunning }
-        session?.updateTerminalSessionClient(client)
-        showTerminal = session != null
+        client = TerminalClient(applicationContext, ::sessionExited)
+        client.onNext = ::nextSession
+        Sessions.list.forEach { it.terminal.updateTerminalSessionClient(client) }
+        distro = Distros.firstOrNull { it.id == prefs.distro } ?: Ubuntu
+        Distros.forEach { Backup(applicationContext, it).recover() }
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        backups = Backup(applicationContext, Ubuntu)
-        backups.recover()
         installed = installer.installed
         setContent {
             MaterialTheme(colorScheme = lunixColors(this, palette)) {
@@ -73,7 +70,7 @@ class MainActivity : ComponentActivity() {
 
     @Composable
     private fun Screens() {
-        val terminal = session.takeIf { showTerminal }
+        val terminal = current.takeIf { showTerminal }
         val target: Any = terminal ?: if (showAbout) "about" else if (showSettings) "settings" else "home"
         AnimatedContent(
             target,
@@ -90,15 +87,16 @@ class MainActivity : ComponentActivity() {
             val centered = Modifier.fillMaxSize()
                 .padding(side, insets.calculateTopPadding(), side, insets.calculateBottomPadding())
             when {
-                screen is TerminalSession -> {
+                screen is LinuxSession -> {
                     BackHandler { showTerminal = false }
                     val themed = prefs.get(ThemeTerminal)
                     val colors = MaterialTheme.colorScheme
                     val back = if (themed) colors.background else Color.Black
-                    applyTerminalColors(screen, themed, back.toArgb(), colors.onSurface.toArgb(), colors.primary.toArgb())
+                    applyTerminalColors(screen.terminal, themed, back.toArgb(), colors.onSurface.toArgb(), colors.primary.toArgb())
                     Column(Modifier.fillMaxSize().background(back).safeDrawingPadding()) {
-                        Box(Modifier.weight(1f)) { Console(screen) }
-                        if (prefs.get(ShowExtraKeys)) ExtraKeys(client, prefs) else client.stickyControl = false
+                        Box(Modifier.weight(1f)) { Console(screen.terminal) }
+                        if (prefs.get(ShowExtraKeys)) ExtraKeys(client, prefs, ::nextSession)
+                        else client.stickyControl = false
                     }
                 }
                 screen == "about" -> Box(centered) {
@@ -107,19 +105,32 @@ class MainActivity : ComponentActivity() {
                 }
                 screen == "settings" -> Box(centered) {
                     BackHandler { showSettings = false }
-                    SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu, ::backup, ::restore) { showAbout = true }
+                    SettingsScreen(distro.shortName, prefs, storage, installed && !busy, ::applyDisplay, ::deleteDistro, ::backup, ::restore) { showAbout = true }
                 }
                 else -> Box(centered) {
+                    val mine = Sessions.list.filter { it.distro == distro }
                     HomeScreen(
-                        distro = Ubuntu.name,
+                        distro = distro.name,
                         installed = installed,
-                        running = session != null,
+                        running = mine.isNotEmpty(),
                         busy = busy,
                         status = status,
-                        onPrimary = { if (!installed) install() else if (session != null) showTerminal = true else start() },
-                        onRestart = { stop(); start() },
-                        onStop = { stop(); status = "Session stopped" },
+                        onPrimary = {
+                            if (!installed) install() else if (mine.isEmpty()) start()
+                            else show(current?.takeIf { it in mine } ?: mine.last())
+                        },
                         onSettings = ::openSettings,
+                        selector = {
+                            DistroPicker(distro, !busy) {
+                                distro = it
+                                prefs.distro = it.id
+                                status = ""
+                                installed = installer.installed
+                            }
+                        },
+                        sessions = {
+                            SessionList(!busy, ::show, ::close, ::restart, if (installed) ::start else null)
+                        },
                     )
                 }
             }
@@ -160,65 +171,102 @@ class MainActivity : ComponentActivity() {
         current.emulator?.mColors?.reset()
     }
 
-    private fun keepAlive(title: String) =
-        startForegroundService(Intent(this, SessionService::class.java).putExtra("title", title))
+    private fun show(session: LinuxSession) {
+        current = session
+        showTerminal = true
+    }
+
+    private fun nextSession() {
+        val list = Sessions.list
+        if (showTerminal && list.size > 1) current = list[(list.indexOf(current) + 1) % list.size]
+    }
+
+    /** One foreground notification covers all sessions. */
+    private fun updateService(title: String? = null) {
+        val count = Sessions.list.size
+        val intent = Intent(this, SessionService::class.java)
+        // Android may refuse a start from the background; the old notification then remains.
+        runCatching {
+            if (title == null && count == 0) stopService(intent)
+            else startForegroundService(intent.putExtra("title", title ?: "Linux sessions running: $count"))
+        }
+    }
+
+    private fun sessionExited(terminal: TerminalSession) {
+        val ended = Sessions.list.firstOrNull { it.terminal === terminal } ?: return
+        close(ended)
+        status = "${ended.title} ended"
+    }
+
+    private fun close(session: LinuxSession) {
+        Sessions.close(session)
+        if (current === session) {
+            current = null
+            showTerminal = false
+        }
+        updateService()
+    }
+
+    private fun restart(session: LinuxSession) {
+        if (busy) return
+        close(session)
+        launch(session.distro, session.number)
+    }
 
     private fun install() {
-        keepAlive("Installing ${Ubuntu.name}")
+        val target = installer
+        updateService("Installing ${distro.name}")
         busy = true
         thread {
-            val result = runCatching { installer.install { step -> runOnUiThread { status = step } } }
+            val result = runCatching { target.install { step -> runOnUiThread { status = step } } }
             runOnUiThread {
                 busy = false
                 installed = installer.installed
                 status = result.exceptionOrNull()?.message ?: "Ready"
-                stopService(Intent(this, SessionService::class.java))
+                updateService()
             }
         }
     }
 
-    private fun start() {
+    private fun start() = launch(distro, Sessions.nextNumber(distro))
+
+    private fun launch(target: Distro, number: Int) {
         if (busy) return
+        if (Sessions.list.size >= MAX_SESSIONS) {
+            status = "Close a session first (limit: $MAX_SESSIONS)"
+            return
+        }
         busy = true
         status = "Checking filesystem"
+        val setup = Installer(applicationContext, runtime, target)
         thread {
-            val result = runCatching { installer.repairLinks() }
+            val result = runCatching {
+                setup.repairLinks()
+                setup.configureNetwork()
+                setup.registerGroups()
+                setup.syncTimeZone()
+                setup.writeWelcome(prefs.get(Welcome), prefs.greeting)
+            }
             runOnUiThread {
                 busy = false
                 status = result.exceptionOrNull()?.message ?: ""
-                if (result.isSuccess) launchShell()
+                if (result.isSuccess) runCatching {
+                    val env = (runtime.hostEnv + ("TERM" to "xterm-256color")).map { "${it.key}=${it.value}" }
+                    val terminal = TerminalSession(
+                        runtime.proot, filesDir.path,
+                        runtime.shellArgs(setup.rootfs, target).toTypedArray(),
+                        env.toTypedArray(), prefs.get(Scrollback).toInt(), client,
+                    )
+                    val session = LinuxSession(terminal, target, number)
+                    Sessions.list.add(session)
+                    show(session)
+                    updateService()
+                }.onFailure { status = it.message ?: "Could not start" }
             }
         }
     }
 
-    private fun launchShell() {
-        runCatching {
-            installer.configureNetwork()
-            installer.registerGroups()
-            installer.syncTimeZone()
-            installer.writeWelcome(prefs.get(Welcome), prefs.greeting)
-            val env = (runtime.hostEnv + ("TERM" to "xterm-256color")).map { "${it.key}=${it.value}" }
-            TerminalSession(
-                runtime.proot, filesDir.path,
-                runtime.shellArgs(installer.rootfs, Ubuntu).toTypedArray(),
-                env.toTypedArray(), prefs.get(Scrollback).toInt(), client,
-            )
-        }.onSuccess {
-            SessionService.session = it
-            session = it
-            showTerminal = true
-            startForegroundService(Intent(this, SessionService::class.java))
-        }.onFailure { status = it.message ?: "Could not start" }
-    }
-
-    private fun stop() {
-        val old = SessionService.session
-        SessionService.session = null
-        session = null
-        showTerminal = false
-        old?.finishIfRunning()
-        stopService(Intent(this, SessionService::class.java))
-    }
+    private fun stopSelected() = Sessions.list.filter { it.distro == distro }.forEach { close(it) }
 
     private fun applyDisplay() {
         palette = prefs.palette
@@ -248,7 +296,7 @@ class MainActivity : ComponentActivity() {
 
     private fun longTask(running: String, done: String, work: () -> Unit) {
         if (busy) return
-        stop()
+        stopSelected()
         busy = true
         showSettings = false
         status = running
@@ -262,18 +310,20 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun deleteUbuntu() {
+    private fun deleteDistro() {
         if (busy) return
-        stop()
+        stopSelected()
+        val target = installer
+        val name = distro.shortName
         busy = true
         showSettings = false
-        status = "Deleting Ubuntu"
+        status = "Deleting $name"
         thread {
-            val result = runCatching { installer.uninstall() }
+            val result = runCatching { target.uninstall() }
             runOnUiThread {
                 busy = false
                 installed = installer.installed
-                status = result.exceptionOrNull()?.message ?: "Ubuntu deleted"
+                status = result.exceptionOrNull()?.message ?: "$name deleted"
             }
         }
     }

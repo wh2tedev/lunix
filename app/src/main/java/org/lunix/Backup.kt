@@ -8,7 +8,7 @@ import java.io.File
  * Backups are tar.gz archives of the root filesystem. PRoot link targets are absolute,
  * so a backup restores only into an app with the same package name.
  */
-class Backup(private val context: Context, distro: Distro) {
+class Backup(private val context: Context, private val distro: Distro) {
     private val base = File(context.filesDir, "distros/${distro.id}")
     private val rootfs = File(base, "rootfs")
     private val old = File(base, "rootfs.old")
@@ -41,7 +41,10 @@ class Backup(private val context: Context, distro: Distro) {
             context.contentResolver.openInputStream(source)!!.use { input -> tar.outputStream.use { input.copyTo(it) } }
             check(tar.waitFor() == 0) { "Restore failed: ${log.readText().takeLast(300)}" }
             val restored = File(staging, "rootfs")
-            check(File(restored, "usr/bin/bash").exists()) { "This file is not a Lunix backup" }
+            val release = File(restored, "etc/os-release")
+            check(release.exists() && release.readLines().any { it == "ID=${distro.osId}" }) {
+                "This file is not a ${distro.shortName} backup. Select the matching distribution first."
+            }
             remove(old)
             if (rootfs.exists()) check(rootfs.renameTo(old)) { "Cannot move the current system" }
             if (!restored.renameTo(rootfs)) { recover(); error("Cannot activate the backup") }
