@@ -1,13 +1,21 @@
 # Lunix
 Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtual machine: it shares the Android kernel. License: GPL-3.0.
 
+## Screenshots
+<p>
+<img src="docs/screenshots/home.jpg" width="200" alt="Home screen">
+<img src="docs/screenshots/terminal.jpg" width="200" alt="Ubuntu terminal">
+<img src="docs/screenshots/settings.jpg" width="200" alt="Settings">
+</p>
+<img src="docs/screenshots/landscape.jpg" width="620" alt="Home screen in landscape">
+
 ## Features
 Install Ubuntu, Bash and APT, touch cursor, custom cursor image, background session,
 backup and restore, optional /sdcard sharing.
 
 ## Build
 Push to GitHub and download an artifact from Actions. Locally (Ubuntu, JDK 17, Android SDK 35,
-Gradle 8.9): `bash scripts/pin-rootfs.sh && bash scripts/fetch-proot.sh && gradle assembleDebug`.
+Gradle 8.9): `bash scripts/pin-rootfs.sh && bash scripts/fetch-proot.sh && bash scripts/build-terminal.sh && gradle assembleDebug`.
 
 Commit the `proot.lock` artifact as `scripts/proot.lock` to pin binaries. Termux may remove old
 packages; delete the lock to update.
@@ -33,7 +41,7 @@ Moving the root filesystem to another location (shared storage lacks the symlink
 execute support it needs), latency and per-app battery measurements.
 
 ## Known risks
-- The terminal native library may not load on devices with 16 KB memory pages.
+- 16 KB page support is untested on real hardware; check the Actions log for alignment warnings.
 - Android may still kill background sessions.
 - The committed debug key is public; never use it for releases.
 

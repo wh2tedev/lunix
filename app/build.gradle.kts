@@ -10,8 +10,8 @@ android {
         applicationId = "org.lunix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "0.8.1"
+        versionCode = 11
+        versionName = "0.9.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     // A fixed debug key lets new CI builds update the app without erasing Ubuntu.
@@ -29,7 +29,13 @@ android {
     }
     buildFeatures { compose = true }
     // PRoot must be extracted to nativeLibraryDir to be executable.
-    packaging { jniLibs { useLegacyPackaging = true } }
+    packaging {
+        jniLibs {
+            useLegacyPackaging = true
+            // Prefer our 16 KB aligned build over the copy inside the Termux AAR.
+            pickFirsts += "lib/arm64-v8a/libtermux.so"
+        }
+    }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }
     kotlinOptions { jvmTarget = "17" }
 }

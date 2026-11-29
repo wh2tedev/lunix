@@ -1,3 +1,8 @@
+## 0.9.0
+- Terminal native library rebuilt with 16 KB page alignment (not tested on a 16 KB device).
+- Third-party source archive attached to releases.
+- Screenshots in the README.
+
 ## 0.8.1
 - Fix backup failing on the /sdcard mount point.
 

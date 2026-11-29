@@ -5,3 +5,4 @@ local.properties
 app/src/main/assets/rootfs.sha256
 *.jks
 *release.keystore
+lunix-third-party-sources.tar.gz
