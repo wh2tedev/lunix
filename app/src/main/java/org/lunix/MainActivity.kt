@@ -3,6 +3,11 @@ package org.lunix
 import android.content.Intent
 import android.os.Bundle
 import android.widget.FrameLayout
+import androidx.compose.animation.*
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.activity.compose.BackHandler
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -28,6 +33,7 @@ class MainActivity : ComponentActivity() {
     private var status by mutableStateOf("")
     private var busy by mutableStateOf(false)
     private var installed by mutableStateOf(false)
+    private var palette by mutableIntStateOf(0)
     private var showSettings by mutableStateOf(false)
     private var storage by mutableStateOf("…")
     private lateinit var prefs: Prefs
@@ -50,28 +56,51 @@ class MainActivity : ComponentActivity() {
         WindowCompat.setDecorFitsSystemWindows(window, false)
         installed = installer.installed
         setContent {
-            MaterialTheme(colorScheme = LunixColors) {
-                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    Box(Modifier.background(if (session != null && showTerminal) Color.Black else Color.Transparent).safeDrawingPadding().imePadding()) {
-                        val current = session
-                        if (current != null && showTerminal) {
-                            BackHandler { showTerminal = false }
-                            key(current) { Console(current) }
-                        } else if (showSettings) {
-                            BackHandler { showSettings = false }
-                            SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu)
-                        } else HomeScreen(
-                            distro = Ubuntu.name,
-                            installed = installed,
-                            running = session != null,
-                            busy = busy,
-                            status = status,
-                            onPrimary = { if (!installed) install() else if (session != null) showTerminal = true else start() },
-                            onRestart = { stop(); start() },
-                            onStop = { stop(); status = "Session stopped" },
-                            onSettings = ::openSettings,
-                        )
-                    }
+            MaterialTheme(colorScheme = lunixColors(this, palette)) {
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) { Screens() }
+            }
+        }
+    }
+
+    @Composable
+    private fun Screens() {
+        val terminal = session.takeIf { showTerminal }
+        val target: Any = terminal ?: if (showSettings) "settings" else "home"
+        AnimatedContent(
+            target,
+            transitionSpec = {
+                (fadeIn(tween(260, delayMillis = 60)) + scaleIn(spring(0.75f, Spring.StiffnessMediumLow), initialScale = 0.92f))
+                    .togetherWith(fadeOut(tween(120)))
+            },
+            label = "screen",
+        ) { screen ->
+            val insets = WindowInsets.safeDrawing.asPaddingValues()
+            val direction = LocalLayoutDirection.current
+            // Equal side padding keeps content centered when a camera cutout is on one side.
+            val side = maxOf(insets.calculateLeftPadding(direction), insets.calculateRightPadding(direction))
+            val centered = Modifier.fillMaxSize()
+                .padding(side, insets.calculateTopPadding(), side, insets.calculateBottomPadding())
+            when {
+                screen is TerminalSession -> {
+                    BackHandler { showTerminal = false }
+                    Box(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) { Console(screen) }
+                }
+                screen == "settings" -> Box(centered) {
+                    BackHandler { showSettings = false }
+                    SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu)
+                }
+                else -> Box(centered) {
+                    HomeScreen(
+                        distro = Ubuntu.name,
+                        installed = installed,
+                        running = session != null,
+                        busy = busy,
+                        status = status,
+                        onPrimary = { if (!installed) install() else if (session != null) showTerminal = true else start() },
+                        onRestart = { stop(); start() },
+                        onStop = { stop(); status = "Session stopped" },
+                        onSettings = ::openSettings,
+                    )
                 }
             }
         }
@@ -154,6 +183,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun applyDisplay() {
+        palette = prefs.palette
         requestedOrientation = prefs.orientation
         WindowCompat.getInsetsController(window, window.decorView).apply {
             systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE

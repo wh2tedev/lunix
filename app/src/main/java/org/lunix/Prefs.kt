@@ -17,6 +17,9 @@ class Prefs(private val context: Context) {
     var greeting: String
         get() = store.getString("greeting", "Your pocket Linux is ready.")!!
         set(value) = store.edit().putString("greeting", value).apply()
+    var palette: Int
+        get() = store.getInt("palette", 0)
+        set(value) = store.edit().putInt("palette", value).apply()
     var orientation: Int
         get() = store.getInt("orientation", -1)
         set(value) = store.edit().putInt("orientation", value).apply()

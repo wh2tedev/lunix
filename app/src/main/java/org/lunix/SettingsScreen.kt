@@ -1,6 +1,15 @@
 package org.lunix
 
 import android.content.Intent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.graphics.graphicsLayer
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -35,7 +44,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Settings", fontSize = 32.sp)
         key(revision) {
-            Section("Cursor")
+            SectionCard("Cursor") {
             val image = remember { prefs.cursorBitmap() }
             if (image != null) Image(image.asImageBitmap(), "Custom cursor", Modifier.size(48.dp))
             else Text("Using the built-in arrow")
@@ -49,13 +58,15 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             Slide(prefs, CursorSpeed)
             if (image != null) { Slide(prefs, HotspotX); Slide(prefs, HotspotY) }
 
-            Section("Gestures")
+            }
+            SectionCard("Gestures") {
             Slide(prefs, HoldDelay)
             Slide(prefs, ScrollStep)
             Switcher(prefs, InvertScroll)
             Switcher(prefs, Haptics)
 
-            Section("Terminal")
+            }
+            SectionCard("Terminal") {
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
             Switcher(prefs, VolumeKeys)
@@ -66,7 +77,17 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             OutlinedTextField(greeting, onValueChange = { greeting = it.take(120); prefs.greeting = greeting },
                 label = { Text("Welcome message") }, modifier = Modifier.fillMaxWidth())
 
-            Section("Display")
+            }
+            SectionCard("Display") {
+                var palette by remember { mutableIntStateOf(prefs.palette) }
+                Text("Color")
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Palettes.forEachIndexed { index, name ->
+                        if (index < 4 || Build.VERSION.SDK_INT >= 31) FilterChip(palette == index, onClick = {
+                            palette = index; prefs.palette = index; onDisplayChange()
+                        }, label = { Text(name) })
+                    }
+                }
             Switcher(prefs, Fullscreen, onDisplayChange)
             Switcher(prefs, KeepScreenOn)
             var orientation by remember { mutableIntStateOf(prefs.orientation) }
@@ -79,7 +100,8 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
                 }
             }
 
-            Section("Storage")
+            }
+            SectionCard("Storage") {
             Text("Ubuntu uses $storage")
             OutlinedButton(enabled = installed, onClick = { confirmDelete = true }) { Text("Delete Ubuntu") }
 
@@ -94,11 +116,14 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
                 Text("Needs all files access. Commands in Ubuntu can then change or delete your phone's files.")
             }
 
-            Section("Diagnostics")
+            }
+            SectionCard("Diagnostics") {
             Diagnostics()
 
-            Section("Reset")
+            }
+            SectionCard("Reset") {
             OutlinedButton(onClick = { prefs.reset(); onDisplayChange(); revision++ }) { Text("Restore default settings") }
+            }
         }
     }
     if (confirmDelete) AlertDialog(
@@ -110,10 +135,25 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
     )
 }
 
+/** Collapsible group with a springy expansion and rotating arrow. */
 @Composable
-private fun Section(title: String) {
-    HorizontalDivider(Modifier.padding(top = 24.dp, bottom = 12.dp))
-    Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+private fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
+    var open by rememberSaveable(title) { mutableStateOf(title == "Cursor") }
+    val turn by animateFloatAsState(if (open) 180f else 0f, spring(0.5f), label = "arrow")
+    val corner by animateDpAsState(if (open) 32.dp else 20.dp, spring(0.7f), label = "corner")
+    Surface(
+        Modifier.fillMaxWidth().padding(top = 12.dp),
+        shape = RoundedCornerShape(corner.coerceAtLeast(0.dp)),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+    ) {
+        Column(Modifier.animateContentSize(spring(0.75f, Spring.StiffnessMediumLow))) {
+            Row(Modifier.fillMaxWidth().clickable { open = !open }.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.primary)
+                Icon(Icons.Default.KeyboardArrowDown, if (open) "Collapse" else "Expand", Modifier.graphicsLayer { rotationZ = turn })
+            }
+            if (open) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp), content = content)
+        }
+    }
 }
 
 @Composable
