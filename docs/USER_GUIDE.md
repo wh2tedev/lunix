@@ -23,6 +23,10 @@ Clicks reach only programs with mouse support, such as htop or mc.
 Tap the terminal to open it. Back returns to the home screen. Optional volume shortcuts: down is Ctrl;
 up with E, T, W, A, S, D sends Esc, Tab and arrows. Extra keys are set up in Settings.
 
+## Updates
+Settings > About Lunix > Check for updates. Allow Lunix to install apps when asked, then confirm in
+Android's installer. Open sessions close. Only releases signed with the same key can be installed.
+
 ## Backup
 Settings > Storage > Back up. Restoring replaces the current system. Uninstalling Lunix erases Ubuntu,
 so back up first. Only restore archives you created.

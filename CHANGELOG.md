@@ -1,3 +1,7 @@
+## 0.14.0
+- Check for updates and install them from About.
+- Releases are published automatically.
+
 ## 0.13.0
 - First-run introduction.
 - Option to exclude Lunix from battery optimization.

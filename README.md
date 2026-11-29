@@ -39,7 +39,7 @@ Gradle 8.9):
     keytool -genkeypair -keystore lunix-release.keystore -alias lunix -keyalg RSA -keysize 4096 -validity 10000
     base64 -w0 lunix-release.keystore
 Add repository secrets `KEYSTORE_B64` (that output) and `KEYSTORE_PASSWORD`. Keep an offline copy of
-the key. Pushing a tag such as `v0.8.0` publishes a release. See THIRD_PARTY_NOTICES.md.
+the key. Pushing a new `versionName` to `main` publishes its release automatically. See THIRD_PARTY_NOTICES.md.
 
 ## Limitations
 - At most six sessions. Sessions end if Android kills the app.

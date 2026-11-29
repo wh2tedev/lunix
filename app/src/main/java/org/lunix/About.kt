@@ -40,6 +40,8 @@ fun AboutScreen(onIntro: () -> Unit) {
 
         OutlinedButton(onClick = onIntro) { Text("Show the introduction") }
 
+        UpdateSection()
+
         Title("Credits")
         Text("Created by wh2tedev.\nThanks to the PRoot, Termux, Ubuntu and Android open source communities.")
         Title("Project")
@@ -48,7 +50,7 @@ fun AboutScreen(onIntro: () -> Unit) {
         Components.forEach { Link(it.first, it.second) }
 
         Title("Privacy")
-        Text("No ads, analytics or accounts. Lunix downloads Ubuntu from cdimage.ubuntu.com and Debian from GitHub. Programs you run, such as APT, make their own connections. Phone storage is shared only if you enable it. Backups are not encrypted.")
+        Text("No ads, analytics or accounts. Lunix downloads Ubuntu from cdimage.ubuntu.com and Debian from GitHub. Update checks contact GitHub only when you ask or turn on automatic checks. Programs you run, such as APT, make their own connections. Phone storage is shared only if you enable it. Backups are not encrypted.")
         Title("License and legal")
         Text("Copyright © 2026 wh2tedev. Free software under the GNU General Public License version 3, with no warranty.\nUbuntu is a trademark of Canonical; Debian is a trademark of Software in the Public Interest. Lunix is not affiliated with or endorsed by Canonical, Termux or Google.")
         OutlinedButton(onClick = { showLicense = !showLicense }) { Text(if (showLicense) "Hide license" else "Read the GPL-3.0") }

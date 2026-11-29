@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
         distro = Distros.firstOrNull { it.id == prefs.distro } ?: Ubuntu
         Distros.forEach { Backup(applicationContext, it).recover() }
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (savedInstanceState == null && prefs.get(AutoCheck)) Updater.check(applicationContext)
         installed = installer.installed
         setContent {
             MaterialTheme(colorScheme = lunixColors(this, palette)) {
@@ -122,7 +123,9 @@ class MainActivity : ComponentActivity() {
                         installed = installed,
                         running = mine.isNotEmpty(),
                         busy = busy,
-                        status = status,
+                        status = status.ifEmpty {
+                            Updater.available?.let { "Update ${it.version} available in Settings > About Lunix" }.orEmpty()
+                        },
                         onPrimary = {
                             if (!installed) install() else if (mine.isEmpty()) start()
                             else show(current?.takeIf { it in mine } ?: mine.last())
