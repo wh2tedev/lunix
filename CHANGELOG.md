@@ -1,3 +1,6 @@
+## 0.8.1
+- Fix backup failing on the /sdcard mount point.
+
 ## 0.8.0
 - Back up and restore Ubuntu.
 - Rootfs hash verified against Ubuntu's GPG signature at build time.

@@ -22,6 +22,10 @@ class Backup(private val context: Context, distro: Distro) {
 
     /** Blocking. */
     fun export(target: Uri) {
+        // PRoot can leave the /sdcard mount point unreadable. Phone files are never included:
+        // the bind exists only inside PRoot, not for this host tar.
+        val mount = File(rootfs, "sdcard")
+        if (mount.isDirectory) ProcessBuilder("/system/bin/chmod", "u+rwx", mount.path).start().waitFor()
         val tar = ProcessBuilder("/system/bin/tar", "-czf", "-", "-C", base.path, "rootfs").redirectError(log).start()
         context.contentResolver.openOutputStream(target, "wt")!!.use { tar.inputStream.copyTo(it) }
         check(tar.waitFor() == 0) { "Backup failed: ${log.readText().takeLast(300)}" }
