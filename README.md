@@ -10,15 +10,29 @@ Run an Ubuntu 24.04 ARM64 userspace on Android without root. This is not a virtu
 <img src="docs/screenshots/landscape.jpg" width="620" alt="Home screen in landscape">
 
 ## Features
-Install Ubuntu, Bash and APT, touch cursor, custom cursor image, background session,
-backup and restore, optional /sdcard sharing.
+- Ubuntu 24.04 LTS ARM64 with Bash and APT, no root
+- Touch cursor with gestures, custom cursor image, mouse support
+- Customizable extra keys and color themes
+- Background session, backup and restore, optional /sdcard sharing
+
+## Requirements
+An ARM64 device with Android 8.0 or later, 600 MB free to install, and internet access.
+
+## Documentation
+- [User guide](docs/USER_GUIDE.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Privacy](PRIVACY.md), [Credits](CREDITS.md), [Third-party notices](THIRD_PARTY_NOTICES.md), [Changelog](CHANGELOG.md)
 
 ## Build
-Push to GitHub and download an artifact from Actions. Locally (Ubuntu, JDK 17, Android SDK 35,
-Gradle 8.9): `bash scripts/pin-rootfs.sh && bash scripts/fetch-proot.sh && bash scripts/build-terminal.sh && gradle assembleDebug`.
+Push to GitHub and download an artifact from Actions. Locally (Ubuntu, JDK 17, Android SDK 35 and NDK,
+Gradle 8.9):
 
-Commit the `proot.lock` artifact as `scripts/proot.lock` to pin binaries. Termux may remove old
-packages; delete the lock to update.
+    bash scripts/pin-rootfs.sh
+    bash scripts/fetch-proot.sh
+    bash scripts/build-terminal.sh
+    gradle assembleDebug
+
+`scripts/proot.lock` pins the PRoot binaries. Termux may remove old packages; delete the lock to update.
 
 ## Release signing
     keytool -genkeypair -keystore lunix-release.keystore -alias lunix -keyalg RSA -keysize 4096 -validity 10000
@@ -26,25 +40,11 @@ packages; delete the lock to update.
 Add repository secrets `KEYSTORE_B64` (that output) and `KEYSTORE_PASSWORD`. Keep an offline copy of
 the key. Pushing a tag such as `v0.8.0` publishes a release. See THIRD_PARTY_NOTICES.md.
 
-## Design
-- PRoot (Termux build, GPL-2.0) runs from nativeLibraryDir with an external loader.
-- Termux terminal-emulator and terminal-view 0.118.0 provide the PTY and rendering.
-- The build verifies Ubuntu's GPG signature; the app checks the download against that hash.
+## Limitations
+- One distribution and one session.
+- No desktop environment, kernel modules or systemd.
+- CPU counters in /proc/stat are placeholders on devices that block it.
+- 16 KB page support is untested on real hardware.
 
-## Touch cursor
-Drag to move, tap to click, tap twice to double-click, two-finger tap to right-click,
-two-finger swipe to scroll, hold then move to drag. Clicks reach only programs that enable
-terminal mouse tracking (htop, mc, vim with `:set mouse=a`). Back returns to the home screen.
-
-## Not implemented yet
-Moving the root filesystem to another location (shared storage lacks the symlink and
-execute support it needs), latency and per-app battery measurements.
-
-## Known risks
-- 16 KB page support is untested on real hardware; check the Actions log for alignment warnings.
-- Android may still kill background sessions.
-- The committed debug key is public; never use it for releases.
-
-## Device test checklist
-Install; interrupt an install and retry; `cat /etc/os-release`; `apt update && apt install -y nano`;
-Unicode and colors; rotate; restart the app and confirm files persist.
+## License
+GPL-3.0. See [LICENSE](LICENSE).

@@ -1,3 +1,8 @@
+## 0.11.0
+- Customizable extra keys: selection, order, size, spacing and position.
+- About screen with credits, licenses and privacy.
+- Rewritten documentation. Terminal libraries are now correctly listed as Apache-2.0.
+
 ## 0.10.0
 - Optional Ctrl and arrow keys.
 - Option to apply the color theme to the terminal.

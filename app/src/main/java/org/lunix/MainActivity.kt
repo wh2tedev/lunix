@@ -39,6 +39,7 @@ class MainActivity : ComponentActivity() {
     private var busy by mutableStateOf(false)
     private var installed by mutableStateOf(false)
     private var palette by mutableIntStateOf(0)
+    private var showAbout by mutableStateOf(false)
     private var showSettings by mutableStateOf(false)
     private var storage by mutableStateOf("…")
     private lateinit var prefs: Prefs
@@ -73,7 +74,7 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun Screens() {
         val terminal = session.takeIf { showTerminal }
-        val target: Any = terminal ?: if (showSettings) "settings" else "home"
+        val target: Any = terminal ?: if (showAbout) "about" else if (showSettings) "settings" else "home"
         AnimatedContent(
             target,
             transitionSpec = {
@@ -97,12 +98,16 @@ class MainActivity : ComponentActivity() {
                     applyTerminalColors(screen, themed, back.toArgb(), colors.onSurface.toArgb(), colors.primary.toArgb())
                     Column(Modifier.fillMaxSize().background(back).safeDrawingPadding()) {
                         Box(Modifier.weight(1f)) { Console(screen) }
-                        if (prefs.get(ShowExtraKeys)) ExtraKeys(client) else client.stickyControl = false
+                        if (prefs.get(ShowExtraKeys)) ExtraKeys(client, prefs) else client.stickyControl = false
                     }
+                }
+                screen == "about" -> Box(centered) {
+                    BackHandler { showAbout = false }
+                    AboutScreen()
                 }
                 screen == "settings" -> Box(centered) {
                     BackHandler { showSettings = false }
-                    SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu, ::backup, ::restore)
+                    SettingsScreen(prefs, storage, installed && !busy, ::applyDisplay, ::deleteUbuntu, ::backup, ::restore) { showAbout = true }
                 }
                 else -> Box(centered) {
                     HomeScreen(

@@ -20,6 +20,12 @@ class Prefs(private val context: Context) {
     var palette: Int
         get() = store.getInt("palette", 0)
         set(value) = store.edit().putInt("palette", value).apply()
+    var keys: List<String>
+        get() = store.getString("keys", "ctrl,left,up,down,right")!!.split(',').filter { it in KeyCatalog }
+        set(value) = store.edit().putString("keys", value.joinToString(",")).apply()
+    var keyAlignment: Int
+        get() = store.getInt("keyAlignment", 1)
+        set(value) = store.edit().putInt("keyAlignment", value).apply()
     var orientation: Int
         get() = store.getInt("orientation", -1)
         set(value) = store.edit().putInt("orientation", value).apply()
@@ -55,6 +61,9 @@ val HotspotX = Range("hotspotX", "Image click point, horizontal", 0f, 0f, 1f, ""
 val HotspotY = Range("hotspotY", "Image click point, vertical", 0f, 0f, 1f, "")
 val HoldDelay = Range("holdDelay", "Hold to drag delay", 400f, 200f, 800f, " ms")
 val ScrollStep = Range("scrollStep", "Swipe distance per scroll step", 36f, 16f, 80f, " dp")
+val KeyWidth = Range("keyWidth", "Key width", 46f, 32f, 90f, " dp")
+val KeyHeight = Range("keyHeight", "Key height", 34f, 26f, 56f, " dp")
+val KeySpacing = Range("keySpacing", "Space between keys", 6f, 0f, 24f, " dp")
 val FontSize = Range("fontSize", "Font size", 14f, 8f, 30f, " sp")
 val Scrollback = Range("scrollback", "Scrollback lines (new sessions)", 5000f, 1000f, 20000f, "")
 val InvertScroll = Toggle("invertScroll", "Invert scroll direction", false)

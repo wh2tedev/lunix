@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayChange: () -> Unit, onDelete: () -> Unit,
-                   onBackup: (Uri) -> Unit, onRestore: (Uri) -> Unit) {
+                   onBackup: (Uri) -> Unit, onRestore: (Uri) -> Unit, onAbout: () -> Unit) {
     var restoreFrom by remember { mutableStateOf<Uri?>(null) }
     val create = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/gzip")) {
         if (it != null) onBackup(it)
@@ -49,6 +49,7 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
     }
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp)) {
         Text("Settings", fontSize = 32.sp)
+        OutlinedButton(onClick = onAbout) { Text("About Lunix") }
         key(revision) {
             SectionCard("Cursor") {
             val image = remember { prefs.cursorBitmap() }
@@ -75,7 +76,6 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             SectionCard("Terminal") {
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
-            Switcher(prefs, ShowExtraKeys)
             Switcher(prefs, VolumeKeys)
             Text("Three-finger tap: select and copy text.")
             Text("Volume down: Ctrl. Volume up + E: Esc, T: Tab, W A S D: arrows.")
@@ -84,6 +84,13 @@ fun SettingsScreen(prefs: Prefs, storage: String, installed: Boolean, onDisplayC
             OutlinedTextField(greeting, onValueChange = { greeting = it.take(120); prefs.greeting = greeting },
                 label = { Text("Welcome message") }, modifier = Modifier.fillMaxWidth())
 
+            }
+            SectionCard("Extra keys") {
+                Switcher(prefs, ShowExtraKeys)
+                Slide(prefs, KeyWidth)
+                Slide(prefs, KeyHeight)
+                Slide(prefs, KeySpacing)
+                ExtraKeysEditor(prefs)
             }
             SectionCard("Display") {
                 var palette by remember { mutableIntStateOf(prefs.palette) }
