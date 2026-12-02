@@ -10,8 +10,8 @@ android {
         applicationId = "org.lunix"
         minSdk = 26
         targetSdk = 35
-        versionCode = 19
-        versionName = "0.14.3"
+        versionCode = 20
+        versionName = "0.15.0"
         ndk { abiFilters += "arm64-v8a" }
     }
     // A fixed debug key lets new CI builds update the app without erasing Ubuntu.
@@ -44,6 +44,7 @@ dependencies {
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-core")
     implementation("androidx.compose.animation:animation")
+    testImplementation("junit:junit:4.13.2")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("com.github.termux.termux-app:terminal-view:v0.118.0")
 }

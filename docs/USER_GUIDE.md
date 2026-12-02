@@ -10,14 +10,16 @@ selected distribution.
 ## Cursor gestures
 | Gesture | Action |
 |---|---|
-| Drag | Move |
+| Drag | Move, with acceleration |
 | Tap, tap twice | Click, double click |
-| Two-finger tap | Right click |
-| Two-finger swipe | Scroll |
-| Hold, then move | Drag |
-| Three-finger tap | Select and copy text; tap to return |
+| Tap, then drag | Drag; selects text in Bash |
+| Two-finger tap | Right click: menu in Bash, sent to mouse-aware programs |
+| Two-finger swipe | Scroll, with momentum |
+| Three-finger tap | Middle click: pastes the selected text |
+| Four-finger tap | Show or hide the keyboard |
 
-Clicks reach only programs with mouse support, such as htop or mc.
+In Bash, double tap selects a word and a triple tap a line. Programs with mouse support, such as
+htop or Neovim, receive the clicks instead. Hover motion without a button is not reported.
 
 ## Keyboard
 Tap the terminal to open it. Back returns to the home screen. Optional volume shortcuts: down is Ctrl;

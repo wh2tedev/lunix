@@ -1,3 +1,9 @@
+## 0.15.0
+- New pointer, modelled on a laptop touchpad: tap to click, tap and drag, pointer acceleration, two-finger scroll with momentum, middle click, right-click menu.
+- Text selection by dragging, double tap for a word, triple tap for a line.
+- Four-finger tap shows or hides the keyboard. Tapping no longer opens it.
+- Gesture engine covered by unit tests.
+
 ## 0.14.3
 - The terminal can use the camera cutout area (on by default).
 

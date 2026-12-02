@@ -47,8 +47,8 @@ fun BatteryButton() {
 
 private val Pages = listOf(
     "Welcome to Lunix" to "Ubuntu and Debian on your phone, without root. Programs run on the Android kernel; this is not a virtual machine.",
-    "Your finger is the mouse" to "Drag: move\nTap: click\nTap twice: double click\nTwo-finger tap: right click\nTwo-finger swipe: scroll\nHold, then move: drag\nThree-finger tap: select text",
-    "Keyboard" to "Tap the terminal to type. Back returns home.\nVolume down is Ctrl. Volume up + N switches sessions.\nExtra keys can be added in Settings.",
+    "Your finger is the mouse" to "It works like a laptop touchpad.\nDrag: move\nTap: click, tap twice: double click\nTap, then drag: select or drag\nTwo-finger tap: right click, swipe: scroll\nThree-finger tap: paste selection\nFour-finger tap: show or hide the keyboard",
+    "Keyboard" to "Four-finger tap shows or hides the keyboard. Back returns home.\nVolume down is Ctrl. Volume up + N switches sessions.\nExtra keys can be added in Settings.",
     "Keep sessions alive" to "Android may close background apps to save battery. You can let Lunix keep running. This uses more battery while sessions are open.",
 )
 

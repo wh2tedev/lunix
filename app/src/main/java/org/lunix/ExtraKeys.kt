@@ -48,13 +48,7 @@ fun ExtraKeys(client: TerminalClient, prefs: Prefs, onNext: () -> Unit) {
                 Key(label, code == 0 && control, code > 0, prefs.get(KeyWidth), prefs.get(KeyHeight)) {
                     if (code == 0) control = !control
                     else if (code == -1) onNext()
-                    else if (code == -2) client.view?.let { view ->
-                        view.requestFocus()
-                        WindowCompat.getInsetsController((view.context as Activity).window, view).run {
-                            val shown = ViewCompat.getRootWindowInsets(view)?.isVisible(WindowInsetsCompat.Type.ime()) == true
-                            if (shown) hide(WindowInsetsCompat.Type.ime()) else show(WindowInsetsCompat.Type.ime())
-                        }
-                    }
+                    else if (code == -2) client.view?.let { toggleKeyboard(it) }
                     else client.view?.handleKeyCode(code, if (control) KeyHandler.KEYMOD_CTRL else 0)
                 }
             }

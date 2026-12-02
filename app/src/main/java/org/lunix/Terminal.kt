@@ -19,6 +19,7 @@ class TerminalClient(private val context: Context, private val onExit: (Terminal
     private var control = false
     var stickyControl = false
     var onNext: () -> Unit = {}
+    var onOutput: () -> Unit = {}
     private var function = false
 
     private fun volume(keyCode: Int, down: Boolean): Boolean {
@@ -32,7 +33,10 @@ class TerminalClient(private val context: Context, private val onExit: (Terminal
     }
     private val clipboard get() = context.getSystemService(ClipboardManager::class.java)
 
-    override fun onTextChanged(s: TerminalSession) { view?.onScreenUpdated() }
+    override fun onTextChanged(s: TerminalSession) {
+        view?.onScreenUpdated()
+        onOutput()
+    }
     override fun onTitleChanged(s: TerminalSession) {}
     override fun onSessionFinished(s: TerminalSession) = onExit(s)
     override fun onCopyTextToClipboard(s: TerminalSession, text: String) {

@@ -62,23 +62,20 @@ fun SettingsScreen(name: String, prefs: Prefs, storage: String, installed: Boole
             Text("A PNG with a transparent background works best.")
             if (message.isNotEmpty()) Text(message, color = MaterialTheme.colorScheme.error)
             Slide(prefs, CursorSize)
-            Slide(prefs, CursorSpeed)
+            Slide(prefs, PointerSpeed)
+            Switcher(prefs, PointerAccel)
             if (image != null) { Slide(prefs, HotspotX); Slide(prefs, HotspotY) }
 
             }
             SectionCard("Gestures") {
-            Slide(prefs, HoldDelay)
-            Slide(prefs, ScrollStep)
             Switcher(prefs, InvertScroll)
-            Switcher(prefs, Haptics)
-            Switcher(prefs, TapKeyboard)
 
             }
             SectionCard("Terminal") {
             Slide(prefs, FontSize)
             Slide(prefs, Scrollback)
             Switcher(prefs, VolumeKeys)
-            Text("Three-finger tap: select and copy text. Volume up + N: next session.")
+            Text("Tap: click. Tap, then drag: select. Two fingers: tap right click, swipe scroll. Three-finger tap: paste selection. Four-finger tap: keyboard. Volume up + N: next session.")
             Text("Volume down: Ctrl. Volume up + E: Esc, T: Tab, W A S D: arrows.")
             Switcher(prefs, Welcome)
             var greeting by remember { mutableStateOf(prefs.greeting) }

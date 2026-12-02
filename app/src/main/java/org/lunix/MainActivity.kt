@@ -170,7 +170,10 @@ class MainActivity : ComponentActivity() {
             }
             FrameLayout(context).apply {
                 addView(terminal)
-                addView(CursorLayer(context, terminal))
+                val layer = CursorLayer(context, terminal)
+                client.onOutput = layer::outputArrived
+                addView(layer)
+                terminal.post { showKeyboard(terminal) }
             }
         },
     )
